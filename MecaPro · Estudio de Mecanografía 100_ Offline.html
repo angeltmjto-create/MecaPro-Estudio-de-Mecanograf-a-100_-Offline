@@ -1,0 +1,3611 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MecaPro · Estudio de Mecanografía 100% Offline</title>
+  <style>
+    :root {
+      --bg: #0f1218;
+      --bg-elev: #171c26;
+      --bg-card: #1d2432;
+      --bg-key: #252d3d;
+      --bg-key-hover: #2f394d;
+      --border: #2c3548;
+      --text: #eef2f7;
+      --text-muted: #93a1b8;
+      --text-dim: #5e6c84;
+      --accent: #38bdf8;
+      --accent-soft: rgba(56, 189, 248, 0.16);
+      --ok: #34d399;
+      --ok-soft: rgba(52, 211, 153, 0.16);
+      --err: #fb7185;
+      --err-soft: rgba(251, 113, 133, 0.18);
+      --warn: #fbbf24;
+      --warn-soft: rgba(251, 191, 36, 0.16);
+      --caret: #38bdf8;
+      --shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+
+      /* Finger colors */
+      --f-lp: #f472b6; /* Left Pinky */
+      --f-lr: #fb923c; /* Left Ring */
+      --f-lm: #facc15; /* Left Middle */
+      --f-li: #4ade80; /* Left Index */
+      --f-ri: #2dd4bf; /* Right Index */
+      --f-rm: #38bdf8; /* Right Middle */
+      --f-rr: #818cf8; /* Right Ring */
+      --f-rp: #c084fc; /* Right Pinky */
+      --f-th: #94a3b8; /* Thumbs */
+
+      --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, Ubuntu, Cantarell, sans-serif;
+      --font-mono: "JetBrains Mono", "Fira Code", "SF Mono", "Cascadia Code", ui-monospace, Menlo, Consolas, monospace;
+    }
+
+    html[data-theme="light"] {
+      --bg: #f4f6f9;
+      --bg-elev: #ffffff;
+      --bg-card: #f8fafc;
+      --bg-key: #e8edf4;
+      --bg-key-hover: #dce3ee;
+      --border: #d5dde8;
+      --text: #111827;
+      --text-muted: #4b5563;
+      --text-dim: #9ca3af;
+      --accent: #0284c7;
+      --accent-soft: rgba(2, 132, 199, 0.12);
+      --ok: #059669;
+      --ok-soft: rgba(5, 150, 105, 0.12);
+      --err: #e11d48;
+      --err-soft: rgba(225, 29, 72, 0.12);
+      --warn: #d97706;
+      --warn-soft: rgba(217, 119, 6, 0.12);
+      --caret: #0284c7;
+      --shadow: 0 10px 26px rgba(15, 23, 42, 0.08);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      line-height: 1.5;
+      transition: background 0.2s ease, color 0.2s ease;
+    }
+
+    button, select, input, textarea {
+      font-family: inherit;
+      color: inherit;
+    }
+
+    /* Header */
+    .topbar {
+      background: var(--bg-elev);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      position: sticky;
+      top: 0;
+      z-index: 30;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 1.05rem;
+      letter-spacing: -0.02em;
+    }
+
+    .brand-badge {
+      font-size: 0.7rem;
+      font-weight: 600;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: var(--ok-soft);
+      color: var(--ok);
+      border: 1px solid rgba(52, 211, 153, 0.28);
+    }
+
+    .nav-tabs {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .nav-btn {
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--text-muted);
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .nav-btn:hover {
+      color: var(--text);
+      background: var(--bg-card);
+    }
+
+    .nav-btn.active {
+      color: var(--accent);
+      background: var(--accent-soft);
+      border-color: rgba(56, 189, 248, 0.3);
+    }
+
+    .top-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .ctrl-select, .ctrl-btn {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 6px 10px;
+      border-radius: 8px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.15s ease;
+    }
+
+    .ctrl-btn:hover, .ctrl-select:hover {
+      border-color: var(--accent);
+    }
+
+    .ctrl-btn.on {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    /* Main Container */
+    .main {
+      width: 100%;
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 18px 16px 36px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .view {
+      display: none;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .view.active {
+      display: flex;
+    }
+
+    /* Mode Bar */
+    .mode-bar {
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 14px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .pill-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .pill {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .pill:hover {
+      color: var(--text);
+      border-color: var(--text-muted);
+    }
+
+    .pill.active {
+      background: var(--accent);
+      color: #0b1120;
+      border-color: var(--accent);
+    }
+
+    .sub-options {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    /* Telemetry Strip */
+    .stats-strip {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .stat-box {
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .stat-label {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+      font-weight: 700;
+    }
+
+    .stat-val {
+      font-family: var(--font-mono);
+      font-size: 1.45rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .stat-sub {
+      font-size: 0.72rem;
+      color: var(--text-dim);
+    }
+
+    /* Typing Arena */
+    .arena-card {
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px 22px;
+      box-shadow: var(--shadow);
+      position: relative;
+      cursor: text;
+    }
+
+    .arena-card.focused {
+      border-color: var(--accent);
+    }
+
+    .arena-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .lesson-title-tag {
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--accent);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .cert-target {
+      font-size: 0.76rem;
+      color: var(--text-muted);
+      background: var(--bg-card);
+      padding: 3px 9px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 5px;
+      background: var(--bg-card);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-bottom: 14px;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--accent), var(--ok));
+      transition: width 0.12s linear;
+    }
+
+    .typing-viewport {
+      font-family: var(--font-mono);
+      font-size: clamp(1.18rem, 2.2vw, 1.55rem);
+      line-height: 1.75;
+      letter-spacing: 0.01em;
+      max-height: 158px;
+      overflow-y: auto;
+      user-select: none;
+      position: relative;
+      padding: 4px 2px;
+      outline: none;
+      scrollbar-width: thin;
+      scrollbar-color: var(--border) transparent;
+      word-break: break-word;
+    }
+
+    .char {
+      position: relative;
+      color: var(--text-dim);
+      border-radius: 3px;
+      transition: color 0.05s;
+    }
+
+    .char.correct {
+      color: var(--ok);
+    }
+
+    .char.wrong {
+      color: var(--err);
+      background: var(--err-soft);
+      text-decoration: underline;
+      text-decoration-color: var(--err);
+    }
+
+    .char.current {
+      color: var(--text);
+      background: var(--accent-soft);
+      box-shadow: inset 0 -3px 0 var(--caret);
+    }
+
+    .char.space-char.wrong {
+      background: var(--err);
+      color: #fff;
+      opacity: 0.75;
+    }
+
+    .focus-overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(15, 18, 24, 0.74);
+      backdrop-filter: blur(3px);
+      border-radius: 16px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      z-index: 5;
+      cursor: pointer;
+    }
+
+    html[data-theme="light"] .focus-overlay {
+      background: rgba(244, 246, 249, 0.82);
+    }
+
+    .focus-overlay.hidden {
+      display: none;
+    }
+
+    .focus-overlay-btn {
+      background: var(--accent);
+      color: #0b1120;
+      border: none;
+      padding: 10px 18px;
+      border-radius: 10px;
+      font-weight: 700;
+      font-size: 0.92rem;
+      cursor: pointer;
+    }
+
+    .hidden-input {
+      position: absolute;
+      opacity: 0;
+      pointer-events: none;
+      width: 1px;
+      height: 1px;
+      top: 0;
+      left: 0;
+    }
+
+    .arena-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 12px;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .coach-tip {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .coach-badge {
+      font-size: 0.7rem;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 6px;
+      background: var(--warn-soft);
+      color: var(--warn);
+      white-space: nowrap;
+    }
+
+    .arena-actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    /* Interactive Keyboard */
+    .keyboard-card {
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .finger-banner {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-size: 0.84rem;
+    }
+
+    .finger-prompt {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 600;
+    }
+
+    .finger-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 999px;
+      display: inline-block;
+    }
+
+    .finger-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-size: 0.72rem;
+      color: var(--text-muted);
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .keyboard {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      width: 100%;
+      max-width: 860px;
+      margin: 0 auto;
+      user-select: none;
+    }
+
+    .kb-row {
+      display: flex;
+      gap: 5px;
+      width: 100%;
+    }
+
+    .key {
+      flex: 1;
+      height: 44px;
+      background: var(--bg-key);
+      border: 1px solid var(--border);
+      border-bottom: 3px solid var(--border);
+      border-radius: 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-mono);
+      font-size: 0.82rem;
+      font-weight: 600;
+      position: relative;
+      transition: transform 0.06s, background 0.1s, border-color 0.1s;
+      color: var(--text);
+      min-width: 0;
+    }
+
+    .key.w-15 { flex: 1.5; }
+    .key.w-175 { flex: 1.75; }
+    .key.w-2 { flex: 2.1; }
+    .key.w-225 { flex: 2.35; }
+    .key.w-space { flex: 6.2; }
+
+    .key .sub-cap {
+      font-size: 0.62rem;
+      color: var(--text-dim);
+      position: absolute;
+      top: 3px;
+      left: 5px;
+    }
+
+    .key.bump::after {
+      content: "";
+      width: 10px;
+      height: 2.5px;
+      border-radius: 2px;
+      background: var(--text-muted);
+      position: absolute;
+      bottom: 4px;
+    }
+
+    /* Finger tint indicator bar at top of key */
+    .key::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 4px;
+      right: 4px;
+      height: 3px;
+      border-radius: 0 0 3px 3px;
+      opacity: 0.72;
+    }
+
+    .key[data-finger="lp"]::before { background: var(--f-lp); }
+    .key[data-finger="lr"]::before { background: var(--f-lr); }
+    .key[data-finger="lm"]::before { background: var(--f-lm); }
+    .key[data-finger="li"]::before { background: var(--f-li); }
+    .key[data-finger="ri"]::before { background: var(--f-ri); }
+    .key[data-finger="rm"]::before { background: var(--f-rm); }
+    .key[data-finger="rr"]::before { background: var(--f-rr); }
+    .key[data-finger="rp"]::before { background: var(--f-rp); }
+    .key[data-finger="th"]::before { background: var(--f-th); }
+
+    .key.target {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px var(--accent-soft);
+      transform: translateY(-1px);
+    }
+
+    .key.shift-target {
+      background: var(--warn-soft);
+      border-color: var(--warn);
+      color: var(--warn);
+    }
+
+    .key.pressed-ok {
+      background: var(--ok-soft);
+      border-color: var(--ok);
+      transform: translateY(2px);
+    }
+
+    .key.pressed-err {
+      background: var(--err-soft);
+      border-color: var(--err);
+      transform: translateY(2px);
+    }
+
+    .keyboard.blind .key span {
+      opacity: 0.06;
+    }
+
+    /* Space Shooter Game */
+    .space-hud {
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 14px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .space-metrics {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      font-family: var(--font-mono);
+      font-size: 0.88rem;
+      font-weight: 700;
+    }
+    .space-stage {
+      position: relative;
+      background: #070a12;
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      overflow: hidden;
+      height: 480px;
+      box-shadow: var(--shadow);
+    }
+    #spaceCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    .space-overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(7, 10, 18, 0.82);
+      backdrop-filter: blur(4px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      padding: 20px;
+      text-align: center;
+      z-index: 6;
+      color: #eef2f7;
+    }
+    .space-overlay.hidden {
+      display: none;
+    }
+    .space-stage {
+      min-height: 520px;
+      height: auto;
+    }
+    #spaceCanvas {
+      min-height: 520px;
+      height: 520px;
+    }
+    .space-menu-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      width: 100%;
+      max-width: 620px;
+      margin: 4px 0;
+    }
+    .diff-card {
+      background: rgba(23, 28, 38, 0.9);
+      border: 1.5px solid #2c3548;
+      border-radius: 12px;
+      padding: 11px 13px;
+      text-align: left;
+      cursor: pointer;
+      transition: border-color 0.15s, transform 0.15s, background 0.15s;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      color: #eef2f7;
+    }
+    .diff-card:hover {
+      border-color: var(--accent);
+      transform: translateY(-2px);
+    }
+    .diff-card.full-span {
+      grid-column: 1 / -1;
+    }
+    .diff-card.locked {
+      opacity: 0.62;
+      border-style: dashed;
+    }
+    .diff-card.locked:hover {
+      transform: none;
+      border-color: var(--err);
+    }
+    .diff-card.selected {
+      border-color: var(--accent);
+      background: rgba(56, 189, 248, 0.16);
+      box-shadow: 0 0 0 1px var(--accent);
+    }
+    .diff-card-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-weight: 700;
+      font-size: 0.92rem;
+    }
+    .diff-pill {
+      font-size: 0.7rem;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-weight: 700;
+    }
+    .diff-card-sub {
+      font-size: 0.78rem;
+      color: #93a1b8;
+    }
+    .space-source-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      background: rgba(23, 28, 38, 0.85);
+      border: 1px solid #2c3548;
+      border-radius: 10px;
+      padding: 8px 12px;
+      width: 100%;
+      max-width: 620px;
+    }
+    @media (max-width: 640px) {
+      .space-menu-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* Lessons Grid */
+    .grid-cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 14px;
+    }
+
+    .card {
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .lesson-card {
+      cursor: pointer;
+      transition: border-color 0.15s, transform 0.15s;
+    }
+
+    .lesson-card:hover {
+      border-color: var(--accent);
+      transform: translateY(-2px);
+    }
+
+    .lesson-card.current-lesson {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 1px var(--accent);
+    }
+
+    .lesson-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .lesson-num {
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--accent);
+    }
+
+    .lesson-stars {
+      font-size: 0.85rem;
+      color: var(--warn);
+    }
+
+    .lesson-keys-preview {
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      background: var(--bg-card);
+      padding: 6px 8px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+    }
+
+    /* Stats & Certificate */
+    .two-col {
+      display: grid;
+      grid-template-columns: 1.3fr 1fr;
+      gap: 16px;
+    }
+
+    .chart-box {
+      width: 100%;
+      height: 200px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+    }
+
+    .weak-keys-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .weak-chip {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-family: var(--font-mono);
+      font-size: 0.86rem;
+    }
+
+    .weak-chip .k-char {
+      font-weight: 700;
+      font-size: 1.05rem;
+      color: var(--err);
+    }
+
+    .certificate {
+      background: var(--bg-card);
+      border: 2px solid var(--accent);
+      border-radius: 14px;
+      padding: 20px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .cert-name-input {
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 10px;
+      font-size: 0.9rem;
+      width: 100%;
+      max-width: 260px;
+      margin: 0 auto;
+      text-align: center;
+    }
+
+    /* Guide View */
+    .guide-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+      gap: 14px;
+    }
+
+    .guide-card h3 {
+      font-size: 1rem;
+      margin-bottom: 6px;
+      color: var(--accent);
+    }
+
+    .guide-card ul {
+      padding-left: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 0.88rem;
+      color: var(--text-muted);
+    }
+
+    .guide-card strong {
+      color: var(--text);
+    }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.65);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 60;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal {
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      width: 100%;
+      max-width: 560px;
+      padding: 22px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .modal-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+
+    .modal-stat {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+    }
+
+    .modal-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      justify-content: flex-end;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #0b1120;
+      border: none;
+      padding: 9px 15px;
+      border-radius: 9px;
+      font-weight: 700;
+      font-size: 0.86rem;
+      cursor: pointer;
+    }
+
+    .btn-secondary {
+      background: var(--bg-card);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 9px 14px;
+      border-radius: 9px;
+      font-weight: 600;
+      font-size: 0.86rem;
+      cursor: pointer;
+    }
+
+    .pdf-dropzone {
+      border: 2px dashed var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      text-align: center;
+      background: var(--bg-card);
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+    }
+    .pdf-dropzone:hover, .pdf-dropzone.dragover {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+    .pdf-status {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      min-height: 1.2em;
+    }
+
+    .custom-textarea {
+      width: 100%;
+      min-height: 120px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-family: var(--font-mono);
+      font-size: 0.9rem;
+      resize: vertical;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 18px;
+      right: 18px;
+      background: var(--bg-elev);
+      border: 1px solid var(--accent);
+      color: var(--text);
+      padding: 10px 14px;
+      border-radius: 10px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      box-shadow: var(--shadow);
+      z-index: 80;
+      display: none;
+    }
+
+    .toast.show {
+      display: block;
+    }
+
+    @media (max-width: 780px) {
+      .stats-strip {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .two-col {
+        grid-template-columns: 1fr;
+      }
+      .key {
+        height: 36px;
+        font-size: 0.72rem;
+      }
+    }
+
+    @media print {
+      body * { visibility: hidden; }
+      #certPrintable, #certPrintable * { visibility: visible; }
+      #certPrintable {
+        position: fixed;
+        inset: 24px;
+        border: 3px solid #0284c7;
+        background: #fff;
+        color: #111;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <rect x="2" y="5" width="20" height="14" rx="2"></rect>
+        <path d="M6 9h.01M10 9h.01M14 9h.01M18 9h.01M8 13h.01M12 13h.01M16 13h.01M7 16h10"></path>
+      </svg>
+      <span>MecaPro</span>
+      <span class="brand-badge">100% Offline</span>
+    </div>
+
+    <nav class="nav-tabs" aria-label="Secciones">
+      <button class="nav-btn active" data-view="practice">Practicar</button>
+      <button class="nav-btn" data-view="space">Juego Espacial</button>
+      <button class="nav-btn" data-view="lessons">Lecciones</button>
+      <button class="nav-btn" data-view="stats">Estadísticas</button>
+      <button class="nav-btn" data-view="guide">Guía Certificada</button>
+    </nav>
+
+    <div class="top-controls">
+      <select id="layoutSelect" class="ctrl-select" title="Distribución de teclado">
+        <option value="es-latam">Teclado ES (Ñ)</option>
+        <option value="en-us">Teclado EN (US)</option>
+      </select>
+      <button id="blindBtn" class="ctrl-btn" title="Ocultar letras del teclado visual para no mirar">Modo Ciego</button>
+      <button id="soundBtn" class="ctrl-btn on" title="Sonido mecánico Web Audio">Sonido: ON</button>
+      <button id="themeBtn" class="ctrl-btn" title="Cambiar tema claro/oscuro">Tema</button>
+    </div>
+  </header>
+
+  <main class="main">
+    <!-- PRACTICE VIEW -->
+    <section id="view-practice" class="view active">
+      <div class="mode-bar">
+        <div class="pill-group" id="modePills">
+          <button class="pill active" data-mode="lesson">Lección</button>
+          <button class="pill" data-mode="weak">Teclas Débiles</button>
+          <button class="pill" data-mode="timed">Test Cronometrado</button>
+          <button class="pill" data-mode="sprint">Sprint 15s</button>
+          <button class="pill" data-mode="code">Código</button>
+          <button class="pill" data-mode="custom">Texto / PDF</button>
+        </div>
+
+        <div class="sub-options">
+          <select id="codeLangSelect" class="ctrl-select" style="display:none;" title="Lenguaje de programación">
+            <option value="c">C</option>
+            <option value="cpp">C++</option>
+            <option value="java">Java</option>
+            <option value="python" selected>Python</option>
+            <option value="latex">LaTeX</option>
+          </select>
+          <div id="timedChoices" class="pill-group" style="display:none;">
+            <button class="pill active" data-sec="60">1 min</button>
+            <button class="pill" data-sec="120">2 min</button>
+            <button class="pill" data-sec="180">3 min</button>
+            <button class="pill" data-sec="300">5 min (Estándar)</button>
+          </div>
+          <button id="toggleAccents" class="ctrl-btn on" title="Incluir tildes y puntuación en tests">Tildes/Puntuación</button>
+          <button id="toggleCaps" class="ctrl-btn" title="Incluir mayúsculas (Shift opuesto)">Mayúsculas</button>
+        </div>
+      </div>
+
+      <div class="stats-strip">
+        <div class="stat-box">
+          <span class="stat-label">Velocidad (PPM)</span>
+          <span class="stat-val" id="liveWpm">0</span>
+          <span class="stat-sub" id="liveRaw">Bruto: 0 PPM</span>
+        </div>
+        <div class="stat-box">
+          <span class="stat-label">Precisión</span>
+          <span class="stat-val" id="liveAcc">100%</span>
+          <span class="stat-sub">Meta certificada: ≥95%</span>
+        </div>
+        <div class="stat-box">
+          <span class="stat-label">Ritmo</span>
+          <span class="stat-val" id="liveRhythm">—</span>
+          <span class="stat-sub">Consistencia de pulso</span>
+        </div>
+        <div class="stat-box">
+          <span class="stat-label">Errores</span>
+          <span class="stat-val" id="liveErr">0</span>
+          <span class="stat-sub" id="liveStreak">Racha: 0</span>
+        </div>
+        <div class="stat-box">
+          <span class="stat-label" id="timeLabel">Tiempo</span>
+          <span class="stat-val" id="liveTime">0:00</span>
+          <span class="stat-sub" id="liveProgress">0% completado</span>
+        </div>
+      </div>
+
+      <div class="arena-card" id="arenaCard">
+        <div class="arena-header">
+          <div class="lesson-title-tag" id="arenaTitle">Lección 1: Fila Guía (ASDF JKLÑ)</div>
+          <div class="cert-target" id="arenaTarget">Objetivo: ≥ 95% precisión antes de acelerar</div>
+        </div>
+
+        <div class="progress-track">
+          <div class="progress-fill" id="progressFill"></div>
+        </div>
+
+        <div class="typing-viewport" id="typingViewport" aria-live="polite"></div>
+
+        <input id="hiddenInput" class="hidden-input" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-label="Área de escritura" />
+
+        <div class="focus-overlay" id="focusOverlay">
+          <button class="focus-overlay-btn" id="focusStartBtn">Haz clic aquí o presiona una tecla para empezar</button>
+          <span style="font-size:0.8rem;color:var(--text-muted);">Coloca tus índices en las marcas táctiles de F y J</span>
+        </div>
+
+        <div class="arena-footer">
+          <div class="coach-tip">
+            <span class="coach-badge">CONSEJO</span>
+            <span id="coachTipText">Regresa siempre tus dedos a la fila guía (ASDF / JKLÑ) después de cada pulsación.</span>
+          </div>
+          <div class="arena-actions">
+            <button id="editCustomBtn" class="ctrl-btn" style="display:none;">Editar Texto / PDF</button>
+            <button id="restartBtn" class="ctrl-btn" title="Reiniciar ejercicio (Esc)">Reiniciar (Esc)</button>
+            <button id="newTextBtn" class="ctrl-btn" title="Generar nuevo texto">Nuevo Texto</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="keyboard-card">
+        <div class="finger-banner">
+          <div class="finger-prompt">
+            <span class="finger-dot" id="nextFingerDot" style="background:var(--f-li);"></span>
+            <span id="nextFingerText">Siguiente tecla: coloca los índices en F y J</span>
+          </div>
+          <div class="finger-legend">
+            <span class="legend-item"><span class="finger-dot" style="background:var(--f-lp);width:8px;height:8px;"></span>Meñique I.</span>
+            <span class="legend-item"><span class="finger-dot" style="background:var(--f-lr);width:8px;height:8px;"></span>Anular I.</span>
+            <span class="legend-item"><span class="finger-dot" style="background:var(--f-lm);width:8px;height:8px;"></span>Medio I.</span>
+            <span class="legend-item"><span class="finger-dot" style="background:var(--f-li);width:8px;height:8px;"></span>Índice I.</span>
+            <span class="legend-item"><span class="finger-dot" style="background:var(--f-ri);width:8px;height:8px;"></span>Índice D.</span>
+            <span class="legend-item"><span class="finger-dot" style="background:var(--f-rm);width:8px;height:8px;"></span>Medio D.</span>
+            <span class="legend-item"><span class="finger-dot" style="background:var(--f-rr);width:8px;height:8px;"></span>Anular D.</span>
+            <span class="legend-item"><span class="finger-dot" style="background:var(--f-rp);width:8px;height:8px;"></span>Meñique D.</span>
+          </div>
+        </div>
+        <div class="keyboard" id="visualKeyboard"></div>
+      </div>
+    </section>
+
+    <!-- SPACE GAME VIEW -->
+    <section id="view-space" class="view">
+      <div class="space-hud">
+        <div class="space-metrics">
+          <span>Oleada: <strong id="spWave" style="color:var(--accent);">1</strong></span>
+          <span id="spEnemyWrap">Enemigo: <strong id="spEnemyHp" style="color:var(--err);">100%</strong></span>
+          <span>Puntos: <strong id="spScore" style="color:var(--ok);">0</strong></span>
+          <span>Escudos: <strong id="spLives" style="color:var(--err);">♥♥♥</strong></span>
+          <span>Combo: <strong id="spCombo" style="color:var(--warn);">x1</strong></span>
+          <span>Precisión: <strong id="spAcc">100%</strong></span>
+        </div>
+        <div class="top-controls">
+          <button id="spaceMenuBtn" class="ctrl-btn">Menú de Misión</button>
+          <button id="spacePauseBtn" class="ctrl-btn">Pausar</button>
+          <button id="spaceRestartBtn" class="btn-primary">Reiniciar</button>
+        </div>
+      </div>
+
+      <div class="space-stage" id="spaceStage">
+        <canvas id="spaceCanvas"></canvas>
+        <input id="spaceInput" class="hidden-input" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-label="Entrada de palabras juego espacial" />
+        <div class="space-overlay" id="spaceOverlay">
+          <h2 id="spOverlayTitle" style="font-size:1.4rem;">Misión: Defensa de Meteoritos</h2>
+          <p id="spOverlayDesc" style="max-width:560px;font-size:0.86rem;color:#93a1b8;">
+            Destruye los meteoritos escribiendo sus palabras para dañar al jefe enemigo hasta agotar su barra de vida.
+          </p>
+
+          <div class="space-menu-grid" id="spaceMenuGrid">
+            <button type="button" class="diff-card" data-diff="novice">
+              <div class="diff-card-head">
+                <span>1. Novatos</span>
+                <span class="diff-pill" style="background:rgba(52,211,153,0.18);color:#34d399;">12 Impactos</span>
+              </div>
+              <div class="diff-card-sub">Explorador Carmesí · Velocidad baja · Palabras cortas</div>
+            </button>
+            <button type="button" class="diff-card selected" data-diff="intermediate">
+              <div class="diff-card-head">
+                <span>2. Intermedios</span>
+                <span class="diff-pill" style="background:rgba(251,191,36,0.18);color:#fbbf24;">18 Impactos</span>
+              </div>
+              <div class="diff-card-sub">Fragata Ámbar · Velocidad media · Palabras variadas</div>
+            </button>
+            <button type="button" class="diff-card" data-diff="expert">
+              <div class="diff-card-head">
+                <span>3. Expertos</span>
+                <span class="diff-pill" style="background:rgba(251,113,133,0.18);color:#fb7185;">24 Impactos</span>
+              </div>
+              <div class="diff-card-sub">Destructor Violeta · Alta velocidad · Palabras largas</div>
+            </button>
+            <button type="button" class="diff-card" data-diff="campaign">
+              <div class="diff-card-head">
+                <span>4. Oleadas (5 Jefes)</span>
+                <span class="diff-pill" style="background:rgba(56,189,248,0.18);color:#38bdf8;">5 Enemigos</span>
+              </div>
+              <div class="diff-card-sub">Derrota un jefe por oleada hasta vencer la Nave Nodriza</div>
+            </button>
+            <button type="button" class="diff-card full-span locked" data-diff="hell" id="hellDiffCard">
+              <div class="diff-card-head">
+                <span>5. Doble Infierno (Infinito)</span>
+                <span class="diff-pill" id="hellBadge" style="background:rgba(251,113,133,0.18);color:#fb7185;">Bloqueado (0/4)</span>
+              </div>
+              <div class="diff-card-sub">Los 5 jefes en ciclo infinito · Al 50% de vida entran en furia · Más resistencia · Tu nave solo aguanta 1 golpe</div>
+            </button>
+          </div>
+
+          <div class="space-source-row" id="spaceSourceRow">
+            <span style="font-size:0.82rem;color:#cbd5e1;font-weight:600;">Palabras en meteoritos:</span>
+            <button type="button" class="pill active" data-src="dict">Diccionario</button>
+            <button type="button" class="pill" data-src="code">Código</button>
+            <select id="spaceCodeLang" class="ctrl-select" style="display:none;" title="Lenguaje para meteoritos">
+              <option value="c">C</option>
+              <option value="cpp">C++</option>
+              <option value="java">Java</option>
+              <option value="python" selected>Python</option>
+              <option value="latex">LaTeX</option>
+            </select>
+            <button type="button" class="pill" data-src="custom">Texto / PDF</button>
+            <button type="button" id="spOverlayPdfBtn" class="ctrl-btn">Subir PDF / Editar Texto</button>
+          </div>
+
+          <button id="spOverlayStartBtn" class="btn-primary" style="padding:11px 26px;font-size:0.95rem;">Despegar y Jugar</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- LESSONS VIEW -->
+    <section id="view-lessons" class="view">
+      <div class="card">
+        <h2 style="font-size:1.1rem;">Ruta Progresiva de Mecanografía</h2>
+        <p style="font-size:0.88rem;color:var(--text-muted);">
+          Basada en métodos de plataformas reconocidas (TypingClub, Ratatype, Keybr): domina la fila guía primero, mantén al menos 95% de precisión y sube de nivel sin mirar el teclado.
+        </p>
+      </div>
+      <div class="grid-cards" id="lessonsGrid"></div>
+    </section>
+
+    <!-- STATS VIEW -->
+    <section id="view-stats" class="view">
+      <div class="stats-strip" style="grid-template-columns: repeat(4, minmax(0, 1fr));">
+        <div class="stat-box">
+          <span class="stat-label">Sesiones</span>
+          <span class="stat-val" id="stSessions">0</span>
+          <span class="stat-sub">Completadas</span>
+        </div>
+        <div class="stat-box">
+          <span class="stat-label">Mejor PPM (≥95%)</span>
+          <span class="stat-val" id="stBestWpm">0</span>
+          <span class="stat-sub">Válido p/ certificado</span>
+        </div>
+        <div class="stat-box">
+          <span class="stat-label">Precisión Media</span>
+          <span class="stat-val" id="stAvgAcc">—</span>
+          <span class="stat-sub">Meta: ≥95%</span>
+        </div>
+        <div class="stat-box">
+          <span class="stat-label">Tiempo Total</span>
+          <span class="stat-val" id="stTotalTime">0m</span>
+          <span class="stat-sub">Práctica acumulada</span>
+        </div>
+      </div>
+
+      <div class="two-col">
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <h3 style="font-size:0.98rem;">Historial de Velocidad (PPM) y Precisión</h3>
+            <button id="clearStatsBtn" class="ctrl-btn">Borrar Historial</button>
+          </div>
+          <div class="chart-box" id="historyChartBox"></div>
+        </div>
+
+        <div class="card">
+          <h3 style="font-size:0.98rem;">Teclas Problemáticas (Estilo Keybr)</h3>
+          <p style="font-size:0.8rem;color:var(--text-muted);">
+            Teclas donde cometes más errores o tardas más. Usa el modo <strong>Teclas Débiles</strong> para entrenarlas automáticamente.
+          </p>
+          <div class="weak-keys-list" id="weakKeysList"></div>
+          <button id="trainWeakBtn" class="btn-primary" style="margin-top:auto;">Practicar Teclas Débiles Ahora</button>
+        </div>
+      </div>
+
+      <div class="certificate" id="certPrintable">
+        <div style="font-size:0.75rem;text-transform:uppercase;letter-spacing:0.12em;color:var(--accent);font-weight:700;">Reconocimiento de Práctica Offline</div>
+        <h2 style="font-size:1.35rem;">Certificado de Mecanografía MecaPro</h2>
+        <p style="font-size:0.88rem;color:var(--text-muted);">Se otorga a:</p>
+        <input id="certNameInput" class="cert-name-input" type="text" placeholder="Tu nombre aquí" maxlength="40" />
+        <p id="certSummaryText" style="font-size:0.92rem;margin-top:4px;">
+          Completa al menos una sesión con <strong>≥ 95% de precisión</strong> y <strong>≥ 40 PPM</strong> para validar tu nivel certificado.
+        </p>
+        <div style="display:flex;justify-content:center;gap:10px;margin-top:6px;">
+          <button id="printCertBtn" class="btn-secondary">Imprimir / Guardar PDF</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- GUIDE VIEW -->
+    <section id="view-guide" class="view">
+      <div class="card">
+        <h2 style="font-size:1.1rem;">Consejos y Reglas Validadas de Mecanografía</h2>
+        <p style="font-size:0.88rem;color:var(--text-muted);">
+          Resumen práctico de técnicas recomendadas por plataformas y estándares de certificación (Ratatype, TypingClub, Keybr, ASTC).
+        </p>
+      </div>
+      <div class="guide-grid">
+        <div class="card guide-card">
+          <h3>1. Ergonomía y Postura</h3>
+          <ul>
+            <li><strong>Codos a 90°:</strong> Mantén la espalda recta, pies apoyados en el suelo y hombros relajados.</li>
+            <li><strong>Muñecas neutras:</strong> Evita apoyar peso excesivo en las muñecas; mantenlas rectas sobre el borde.</li>
+            <li><strong>Distancia visual:</strong> Coloca la pantalla a 45–70 cm de tus ojos, ligeramente por debajo de la línea visual.</li>
+          </ul>
+        </div>
+        <div class="card guide-card">
+          <h3>2. Fila Guía (Home Row)</h3>
+          <ul>
+            <li><strong>Mano izquierda:</strong> Meñique en <strong>A</strong>, anular en <strong>S</strong>, medio en <strong>D</strong>, índice en <strong>F</strong>.</li>
+            <li><strong>Mano derecha:</strong> Índice en <strong>J</strong>, medio en <strong>K</strong>, anular en <strong>L</strong>, meñique en <strong>Ñ</strong> (o <strong>;</strong> en US).</li>
+            <li><strong>Marcas táctiles:</strong> Usa los relieves de <strong>F</strong> y <strong>J</strong> para ubicarte sin mirar. Regresa los dedos tras cada tecla.</li>
+          </ul>
+        </div>
+        <div class="card guide-card">
+          <h3>3. Precisión Antes que Velocidad</h3>
+          <ul>
+            <li><strong>Meta del 95%:</strong> Los exámenes de certificación exigen ≥ 95% de precisión. Ir rápido con errores entrena malos hábitos.</li>
+            <li><strong>Ritmo constante:</strong> Escribe con cadencia uniforme en vez de ráfagas rápidas seguidas de pausas.</li>
+            <li><strong>Mayúsculas con Shift opuesto:</strong> Si la letra es de la mano izquierda, presiona Shift con el meñique derecho (y viceversa).</li>
+          </ul>
+        </div>
+        <div class="card guide-card">
+          <h3>4. Hábito y Progreso Real</h3>
+          <ul>
+            <li><strong>15–20 min diarios:</strong> Sesiones cortas y frecuentes consolidan la memoria muscular mejor que maratones ocasionales.</li>
+            <li><strong>Anticipa la lectura:</strong> Mantén la vista 1 o 2 palabras por delante de lo que estás tecleando.</li>
+            <li><strong>Estándares de referencia:</strong> 40 PPM es el mínimo laboral habitual; 60+ PPM con ≥ 95% es nivel profesional sólido.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- SESSION SUMMARY MODAL -->
+  <div class="modal-backdrop" id="resultModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="resTitle" style="font-size:1.15rem;">Sesión Completada</h3>
+        <button id="closeResBtn" class="ctrl-btn">Cerrar</button>
+      </div>
+      <div id="resBadge" style="font-size:0.86rem;padding:8px 12px;border-radius:10px;background:var(--ok-soft);color:var(--ok);font-weight:600;"></div>
+      <div class="modal-grid">
+        <div class="modal-stat">
+          <div class="stat-label">Velocidad Neta</div>
+          <div class="stat-val" id="resWpm">0 PPM</div>
+        </div>
+        <div class="modal-stat">
+          <div class="stat-label">Precisión</div>
+          <div class="stat-val" id="resAcc">100%</div>
+        </div>
+        <div class="modal-stat">
+          <div class="stat-label">Ritmo / Consistencia</div>
+          <div class="stat-val" id="resRhythm">100%</div>
+        </div>
+        <div class="modal-stat">
+          <div class="stat-label">Errores / Tiempo</div>
+          <div class="stat-val" id="resErrTime">0 / 0s</div>
+        </div>
+      </div>
+      <div id="resWeakBox" style="font-size:0.84rem;color:var(--text-muted);"></div>
+      <div class="modal-actions">
+        <button id="resWeakBtn" class="btn-secondary">Entrenar Teclas Débiles</button>
+        <button id="resRepeatBtn" class="btn-secondary">Repetir</button>
+        <button id="resNextBtn" class="btn-primary">Siguiente</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- CUSTOM TEXT / PDF MODAL -->
+  <div class="modal-backdrop" id="customModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 style="font-size:1.05rem;">Texto Personalizado o Archivo PDF</h3>
+        <button id="closeCustomBtn" class="ctrl-btn">Cerrar</button>
+      </div>
+      <p style="font-size:0.84rem;color:var(--text-muted);">
+        Carga un archivo <strong>.pdf</strong> (con texto seleccionable), <strong>.txt</strong> o <strong>.md</strong>, o pega cualquier texto. Todo se procesa 100% offline en tu navegador.
+      </p>
+      <div class="pdf-dropzone" id="pdfDropzone">
+        <strong style="font-size:0.88rem;color:var(--accent);">Seleccionar o arrastrar archivo (.pdf, .txt, .md)</strong>
+        <span class="pdf-status" id="pdfStatus">Ningún archivo cargado aún</span>
+        <input id="pdfFileInput" type="file" accept=".pdf,.txt,.md,application/pdf,text/plain" style="display:none;" />
+      </div>
+      <textarea id="customTextArea" class="custom-textarea" placeholder="Escribe, pega o extrae aquí el texto de tu PDF..."></textarea>
+      <div class="modal-actions">
+        <button id="cleanCustomBtn" class="btn-secondary" title="Limpiar saltos de línea y espacios extra">Limpiar Formato</button>
+        <button id="saveCustomBtn" class="btn-primary">Usar Este Texto</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      /* ===================== AUDIO ENGINE (100% OFFLINE WEB AUDIO) ===================== */
+      let audioCtx = null;
+      function initAudio() {
+        if (!audioCtx && (window.AudioContext || window.webkitAudioContext)) {
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          audioCtx = new Ctx();
+        }
+        if (audioCtx && audioCtx.state === "suspended") {
+          audioCtx.resume().catch(() => {});
+        }
+      }
+
+      function playClick(type) {
+        if (!state.sound) return;
+        try {
+          initAudio();
+          if (!audioCtx) return;
+          const now = audioCtx.currentTime;
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          if (type === "ok") {
+            osc.type = "triangle";
+            osc.frequency.setValueAtTime(520 + Math.random() * 60, now);
+            osc.frequency.exponentialRampToValueAtTime(140, now + 0.032);
+            gain.gain.setValueAtTime(0.08, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.035);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start(now);
+            osc.stop(now + 0.04);
+          } else if (type === "err") {
+            osc.type = "sawtooth";
+            osc.frequency.setValueAtTime(160, now);
+            osc.frequency.exponentialRampToValueAtTime(95, now + 0.09);
+            gain.gain.setValueAtTime(0.1, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.095);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start(now);
+            osc.stop(now + 0.1);
+          } else if (type === "done") {
+            [523.25, 659.25, 783.99].forEach((freq, idx) => {
+              const o = audioCtx.createOscillator();
+              const g = audioCtx.createGain();
+              o.type = "sine";
+              o.frequency.setValueAtTime(freq, now + idx * 0.07);
+              g.gain.setValueAtTime(0.08, now + idx * 0.07);
+              g.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.07 + 0.22);
+              o.connect(g);
+              g.connect(audioCtx.destination);
+              o.start(now + idx * 0.07);
+              o.stop(now + idx * 0.07 + 0.24);
+            });
+          }
+        } catch (e) {}
+      }
+
+      /* ===================== KEYBOARD LAYOUTS & FINGER MAP ===================== */
+      const FINGER_NAMES = {
+        lp: { name: "Meñique Izquierdo", color: "var(--f-lp)" },
+        lr: { name: "Anular Izquierdo", color: "var(--f-lr)" },
+        lm: { name: "Medio Izquierdo", color: "var(--f-lm)" },
+        li: { name: "Índice Izquierdo", color: "var(--f-li)" },
+        ri: { name: "Índice Derecho", color: "var(--f-ri)" },
+        rm: { name: "Medio Derecho", color: "var(--f-rm)" },
+        rr: { name: "Anular Derecho", color: "var(--f-rr)" },
+        rp: { name: "Meñique Derecho", color: "var(--f-rp)" },
+        th: { name: "Pulgar (Barra Espaciadora)", color: "var(--f-th)" }
+      };
+
+      const LAYOUTS = {
+        "es-latam": [
+          [
+            { k: "|", s: "°", f: "lp" }, { k: "1", s: "!", f: "lp" }, { k: "2", s: "\"", f: "lr" },
+            { k: "3", s: "#", f: "lm" }, { k: "4", s: "$", f: "li" }, { k: "5", s: "%", f: "li" },
+            { k: "6", s: "&", f: "ri" }, { k: "7", s: "/", f: "ri" }, { k: "8", s: "(", f: "rm" },
+            { k: "9", s: ")", f: "rr" }, { k: "0", s: "=", f: "rp" }, { k: "'", s: "?", f: "rp" },
+            { k: "¿", s: "¡", f: "rp" }, { k: "⌫", f: "rp", w: "w-175", code: "Backspace" }
+          ],
+          [
+            { k: "Tab", f: "lp", w: "w-15", code: "Tab" },
+            { k: "q", f: "lp" }, { k: "w", f: "lr" }, { k: "e", f: "lm" }, { k: "r", f: "li" }, { k: "t", f: "li" },
+            { k: "y", f: "ri" }, { k: "u", f: "ri" }, { k: "i", f: "rm" }, { k: "o", f: "rr" }, { k: "p", f: "rp" },
+            { k: "´", s: "¨", f: "rp" }, { k: "+", s: "*", f: "rp" }, { k: "↵", f: "rp", w: "w-15", code: "Enter" }
+          ],
+          [
+            { k: "Bloq", f: "lp", w: "w-175", code: "CapsLock" },
+            { k: "a", f: "lp" }, { k: "s", f: "lr" }, { k: "d", f: "lm" }, { k: "f", f: "li", bump: true },
+            { k: "g", f: "li" }, { k: "h", f: "ri" }, { k: "j", f: "ri", bump: true }, { k: "k", f: "rm" },
+            { k: "l", f: "rr" }, { k: "ñ", f: "rp" }, { k: "{", s: "[", f: "rp" }, { k: "}", s: "]", f: "rp" }
+          ],
+          [
+            { k: "Shift I", f: "lp", w: "w-2", code: "ShiftLeft" },
+            { k: "<", s: ">", f: "lp" }, { k: "z", f: "lp" }, { k: "x", f: "lr" }, { k: "c", f: "lm" },
+            { k: "v", f: "li" }, { k: "b", f: "li" }, { k: "n", f: "ri" }, { k: "m", f: "ri" },
+            { k: ",", s: ";", f: "rm" }, { k: ".", s: ":", f: "rr" }, { k: "-", s: "_", f: "rp" },
+            { k: "Shift D", f: "rp", w: "w-225", code: "ShiftRight" }
+          ],
+          [
+            { k: "Ctrl", f: "lp", w: "w-15" }, { k: "Alt", f: "lp", w: "w-15" },
+            { k: " ", label: "Espacio", f: "th", w: "w-space", code: "Space" },
+            { k: "AltGr", f: "rp", w: "w-15" }, { k: "Ctrl", f: "rp", w: "w-15" }
+          ]
+        ],
+        "en-us": [
+          [
+            { k: "`", s: "~", f: "lp" }, { k: "1", s: "!", f: "lp" }, { k: "2", s: "@", f: "lr" },
+            { k: "3", s: "#", f: "lm" }, { k: "4", s: "$", f: "li" }, { k: "5", s: "%", f: "li" },
+            { k: "6", s: "^", f: "ri" }, { k: "7", s: "&", f: "ri" }, { k: "8", s: "*", f: "rm" },
+            { k: "9", s: "(", f: "rr" }, { k: "0", s: ")", f: "rp" }, { k: "-", s: "_", f: "rp" },
+            { k: "=", s: "+", f: "rp" }, { k: "⌫", f: "rp", w: "w-175", code: "Backspace" }
+          ],
+          [
+            { k: "Tab", f: "lp", w: "w-15", code: "Tab" },
+            { k: "q", f: "lp" }, { k: "w", f: "lr" }, { k: "e", f: "lm" }, { k: "r", f: "li" }, { k: "t", f: "li" },
+            { k: "y", f: "ri" }, { k: "u", f: "ri" }, { k: "i", f: "rm" }, { k: "o", f: "rr" }, { k: "p", f: "rp" },
+            { k: "[", s: "{", f: "rp" }, { k: "]", s: "}", f: "rp" }, { k: "\\", s: "|", f: "rp", w: "w-15" }
+          ],
+          [
+            { k: "Caps", f: "lp", w: "w-175", code: "CapsLock" },
+            { k: "a", f: "lp" }, { k: "s", f: "lr" }, { k: "d", f: "lm" }, { k: "f", f: "li", bump: true },
+            { k: "g", f: "li" }, { k: "h", f: "ri" }, { k: "j", f: "ri", bump: true }, { k: "k", f: "rm" },
+            { k: "l", f: "rr" }, { k: ";", s: ":", f: "rp" }, { k: "'", s: "\"", f: "rp" },
+            { k: "↵", f: "rp", w: "w-175", code: "Enter" }
+          ],
+          [
+            { k: "Shift L", f: "lp", w: "w-225", code: "ShiftLeft" },
+            { k: "z", f: "lp" }, { k: "x", f: "lr" }, { k: "c", f: "lm" }, { k: "v", f: "li" },
+            { k: "b", f: "li" }, { k: "n", f: "ri" }, { k: "m", f: "ri" },
+            { k: ",", s: "<", f: "rm" }, { k: ".", s: ">", f: "rr" }, { k: "/", s: "?", f: "rp" },
+            { k: "Shift R", f: "rp", w: "w-225", code: "ShiftRight" }
+          ],
+          [
+            { k: "Ctrl", f: "lp", w: "w-15" }, { k: "Alt", f: "lp", w: "w-15" },
+            { k: " ", label: "Space", f: "th", w: "w-space", code: "Space" },
+            { k: "Alt", f: "rp", w: "w-15" }, { k: "Ctrl", f: "rp", w: "w-15" }
+          ]
+        ]
+      };
+
+      const ACCENT_BASE = { "á": "a", "é": "e", "í": "i", "ó": "o", "ú": "u", "ü": "u" };
+
+      /* ===================== CURRICULUM & WORD BANKS ===================== */
+      const LESSONS = [
+        {
+          id: 1,
+          title: "Fila Guía: Anclaje (ASDF JKLÑ)",
+          keys: "a s d f j k l ñ",
+          tip: "Siente las marcas táctiles en F y J con tus índices. No mires el teclado.",
+          words_es: ["as", "da", "la", "fa", "sal", "las", "ala", "faja", "laja", "sala", "falda", "ajada", "salsa", "ñaña", "hada", "gala"],
+          words_en: ["as", "sad", "lad", "fad", "all", "ask", "fall", "flask", "salad", "lass", "dad", "add", "jak", "jag"]
+        },
+        {
+          id: 2,
+          title: "Fila Guía Extendida (+ G H)",
+          keys: "a s d f g h j k l ñ",
+          tip: "Solo el índice izquierdo alcanza la G y el derecho la H; luego regresan a F y J.",
+          words_es: ["gala", "haga", "haja", "faja", "halaga", "gasa", "sagas", "hadas", "salga", "lagaña", "agalla", "halla", "falsa"],
+          words_en: ["glad", "half", "hash", "lash", "gash", "dash", "flash", "shall", "glass", "flag", "hall", "jag", "shad"]
+        },
+        {
+          id: 3,
+          title: "Fila Superior (QWERTYUIOP)",
+          keys: "q w e r t y u i o p + guía",
+          tip: "Sube el dedo desde su tecla guía y regrésalo de inmediato a ASDF / JKLÑ.",
+          words_es: ["tres", "pato", "tarde", "puerta", "sopa", "agua", "roja", "pero", "quieto", "tiempo", "oro", "pelo", "ruta", "juego", "lista", "fuerte"],
+          words_en: ["tree", "play", "type", "word", "quit", "power", "write", "read", "quiet", "proud", "light", "great", "world", "story"]
+        },
+        {
+          id: 4,
+          title: "Fila Inferior (ZXCVBNM , .)",
+          keys: "z x c v b n m , . - + anteriores",
+          tip: "Los dedos anular y meñique suelen ser más lentos; mantén un ritmo parejo.",
+          words_es: ["caza", "nube", "mano", "viento", "cambio", "brazo", "zona", "luz", "camino", "nombre", "tiempo", "campo", "banco", "combinar", "examen"],
+          words_en: ["maze", "next", "calm", "move", "back", "zone", "climb", "brain", "exam", "voice", "brown", "music", "never", "magic"]
+        },
+        {
+          id: 5,
+          title: "Tildes, Ñ y Mayúsculas",
+          keys: "Á É Í Ó Ú Ñ Shift opuesto",
+          tip: "Presiona Shift con el meñique de la mano contraria a la letra que vas a escribir.",
+          words_es: ["Canción", "Rápido", "Música", "Árbol", "Mañana", "Corazón", "Fácil", "Último", "Español", "Práctica", "Técnica", "Nación", "Lógico", "Éxito"],
+          words_en: ["Monday", "Friday", "London", "Mexico", "Typing", "Focus", "Rhythm", "Skill", "Practice", "Master", "Keyboard", "Speed"]
+        },
+        {
+          id: 6,
+          title: "Números y Puntuación",
+          keys: "1 2 3 4 5 6 7 8 9 0 , . : ; ?",
+          tip: "Al alcanzar la fila numérica, mantén al menos un dedo anclado para no perder el centro.",
+          words_es: ["2026,", "15:30", "100%", "95.5", "¿Listo?", "(40)", "3,450", "8:00", "24/7", "#1", "75%", "1998.", "60+"],
+          words_en: ["2026,", "15:30", "100%", "95.5", "Ready?", "(40)", "3,450", "8:00", "24/7", "#1", "75%", "1998.", "60+"]
+        },
+        {
+          id: 7,
+          title: "Fluidez y Frases Reales",
+          keys: "Todo el teclado · Ritmo constante",
+          tip: "Lee una o dos palabras por delante de tu cursor para lograr fluidez continua.",
+          sentences_es: [
+            "La práctica constante de quince minutos diarios construye memoria muscular duradera.",
+            "Prioriza siempre la precisión sobre la velocidad para evitar errores repetitivos.",
+            "Mantén la espalda recta, los codos a noventa grados y la vista en la pantalla.",
+            "Al alcanzar noventa y cinco por ciento de precisión, tu velocidad subirá de forma natural.",
+            "Cada dedo regresa a la fila guía después de pulsar cualquier tecla del teclado."
+          ],
+          sentences_en: [
+            "Consistent daily practice of fifteen minutes builds lasting muscle memory.",
+            "Always prioritize accuracy over raw speed to avoid reinforcing bad habits.",
+            "Keep your back straight, elbows at ninety degrees, and eyes on the screen.",
+            "Once you maintain ninety five percent accuracy, your speed will climb naturally.",
+            "Return each finger to the home row immediately after reaching any other key."
+          ]
+        }
+      ];
+
+      const COMMON_WORDS_ES = [
+        "tiempo", "persona", "forma", "camino", "trabajo", "mundo", "mano", "parte", "lugar", "momento",
+        "sistema", "grupo", "problema", "fuerza", "punto", "nivel", "orden", "campo", "razón", "cambio",
+        "práctica", "ritmo", "precisión", "velocidad", "teclado", "dedos", "pantalla", "memoria", "control",
+        "rápido", "fácil", "claro", "simple", "constante", "seguro", "fuerte", "nuevo", "grande", "mejor",
+        "escribir", "aprender", "practicar", "mantener", "lograr", "pensar", "seguir", "volver", "empezar", "avanzar"
+      ];
+
+      const COMMON_WORDS_EN = [
+        "time", "person", "year", "way", "day", "thing", "world", "hand", "part", "place",
+        "system", "group", "problem", "point", "level", "order", "field", "reason", "change", "work",
+        "practice", "rhythm", "accuracy", "speed", "keyboard", "fingers", "screen", "memory", "focus",
+        "quick", "easy", "clear", "simple", "steady", "strong", "better", "great", "small", "early",
+        "write", "learn", "train", "keep", "build", "think", "follow", "return", "start", "improve"
+      ];
+
+      const CODE_LANG_NAMES = {
+        c: "C",
+        cpp: "C++",
+        java: "Java",
+        python: "Python",
+        latex: "LaTeX"
+      };
+
+      const CODE_SNIPPETS = {
+        c: [
+          '#include <stdio.h> int main(void) { int n = 10; for (int i = 0; i < n; i++) { printf("%d ", i); } return 0; }',
+          'int suma(int *arr, int len) { int total = 0; for (int i = 0; i < len; i++) { total += arr[i]; } return total; }',
+          'typedef struct { float x; float y; } Punto; Punto p = { 3.5f, 7.2f }; if (p.x > 0) { printf("OK"); }'
+        ],
+        cpp: [
+          '#include <iostream> #include <vector> int main() { std::vector<int> v = {1, 2, 3}; for (int x : v) std::cout << x << "\\n"; return 0; }',
+          'template <typename T> T maximo(T a, T b) { return (a > b) ? a : b; } auto res = maximo<double>(4.2, 7.8);',
+          'class Nave { public: int escudo = 3; void golpe() { if (escudo > 0) escudo--; } };'
+        ],
+        java: [
+          'public class Main { public static void main(String[] args) { int[] nums = {2, 4, 6}; System.out.println(nums.length); } }',
+          'private List<String> filtrar(List<String> items) { return items.stream().filter(s -> s.length() > 3).toList(); }',
+          'try (var sc = new Scanner(System.in)) { String linea = sc.nextLine(); if (!linea.isEmpty()) System.out.println(linea); }'
+        ],
+        python: [
+          'def factorial(n: int) -> int: return 1 if n <= 1 else n * factorial(n - 1)',
+          'datos = [x ** 2 for x in range(10) if x % 2 == 0]; print(f"Total: {sum(datos)}")',
+          'with open("notas.txt", "r", encoding="utf-8") as f: lineas = [l.strip() for l in f.readlines()]'
+        ],
+        latex: [
+          '\\documentclass{article} \\begin{document} \\section{Resumen} $E = mc^2$ \\frac{a + b}{c - d} \\end{document}',
+          '\\begin{equation} \\int_{0}^{\\infty} e^{-x^2} dx = \\frac{\\sqrt{\\pi}}{2} \\end{equation}',
+          '\\begin{itemize} \\item \\textbf{Precisión:} $\\ge 95\\%$ \\item \\textit{Ritmo:} constante \\end{itemize}'
+        ]
+      };
+
+      const CODE_WORDS = {
+        c: ["printf()", "scanf()", "malloc()", "free()", "sizeof()", "struct", "typedef", "#include", "<stdio.h>", "return", "while", "switch", "int*", "void*", "NULL", "argc", "argv[]", "const"],
+        cpp: ["std::cout", "std::cin", "std::vector", "std::string", "namespace", "template", "typename", "nullptr", "constexpr", "override", "virtual", "public:", "private:", "auto", "unique_ptr", "emplace()"],
+        java: ["System.out", "println()", "public", "private", "static", "void", "String[]", "ArrayList", "HashMap", "implements", "extends", "interface", "override", "throws", "try/catch", "final"],
+        python: ["def", "return", "lambda", "import", "from", "elif", "yield", "async", "await", "print()", "range()", "len()", "enumerate()", "isinstance()", "__init__", "dict()", "list()", "with"],
+        latex: ["\\frac{}{}", "\\begin{}", "\\end{}", "\\section{}", "\\textbf{}", "\\textit{}", "\\sqrt{}", "\\sum_{i=1}", "\\int_{0}", "\\alpha", "\\beta", "\\theta", "\\infty", "\\item", "\\caption{}", "\\label{}"]
+      };
+
+      const COACH_TIPS = [
+        "Meta certificada: mantén ≥95% de precisión antes de intentar acelerar.",
+        "Usa las marcas táctiles en F y J para ubicarte sin bajar la mirada.",
+        "Presiona Shift con el meñique de la mano contraria a la letra.",
+        "15–20 minutos diarios rinden más que sesiones largas esporádicas.",
+        "Mantén un ritmo parejo: evita ráfagas rápidas seguidas de pausas.",
+        "Anticipa la lectura mirando 1 o 2 palabras por delante del cursor."
+      ];
+
+      /* ===================== PERSISTENCE & STATE ===================== */
+      const STORAGE_KEY = "mecapro_offline_v1";
+      function loadSaved() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          return raw ? JSON.parse(raw) : null;
+        } catch (e) {
+          return null;
+        }
+      }
+      function savePersist() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify({
+            theme: state.theme,
+            sound: state.sound,
+            blind: state.blind,
+            layout: state.layout,
+            certName: state.certName,
+            history: state.history.slice(-40),
+            keyStats: state.keyStats,
+            lessonBest: state.lessonBest,
+            spaceBeaten: state.spaceBeaten
+          }));
+        } catch (e) {}
+      }
+
+      const saved = loadSaved() || {};
+      const state = {
+        view: "practice",
+        mode: "lesson", // lesson | weak | timed | sprint | code | custom
+        codeLang: "python",
+        lessonId: 1,
+        timedSec: 60,
+        accents: true,
+        caps: false,
+        layout: saved.layout || "es-latam",
+        theme: saved.theme || "dark",
+        sound: saved.sound !== undefined ? saved.sound : true,
+        blind: saved.blind || false,
+        certName: saved.certName || "",
+        customText: "La práctica diaria con buena postura y precisión superior al 95% es la base de la mecanografía profesional.",
+        history: Array.isArray(saved.history) ? saved.history : [],
+        keyStats: saved.keyStats || {}, // char -> { hits, errors, totalMs }
+        lessonBest: saved.lessonBest || {}, // id -> { wpm, acc }
+        spaceBeaten: { novice: true, intermediate: true, expert: true, campaign: true },
+
+        // Active session
+        targetText: "",
+        typed: "",
+        started: false,
+        finished: false,
+        startTime: 0,
+        lastKeyTime: 0,
+        intervals: [],
+        errors: 0,
+        totalKeystrokes: 0,
+        streak: 0,
+        sessionKeyErrors: {},
+        timerId: null
+      };
+
+      /* ===================== DOM REFS ===================== */
+      const $ = (id) => document.getElementById(id);
+      const typingViewport = $("typingViewport");
+      const hiddenInput = $("hiddenInput");
+      const focusOverlay = $("focusOverlay");
+      const arenaCard = $("arenaCard");
+      const visualKeyboard = $("visualKeyboard");
+
+      /* ===================== TEXT GENERATION ===================== */
+      function pickRandom(arr) {
+        return arr[Math.floor(Math.random() * arr.length)];
+      }
+
+      function stripAccents(str) {
+        return str.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+      }
+
+      function getWeakChars() {
+        const entries = Object.entries(state.keyStats)
+          .filter(([, v]) => v.hits + v.errors >= 3)
+          .map(([ch, v]) => {
+            const errRate = v.errors / (v.hits + v.errors);
+            const avgMs = v.hits > 0 ? v.totalMs / v.hits : 400;
+            const score = errRate * 1000 + avgMs;
+            return { ch, errRate, avgMs, score, count: v.hits + v.errors };
+          })
+          .sort((a, b) => b.score - a.score);
+        return entries;
+      }
+
+      function buildPracticeText() {
+        const isEn = state.layout === "en-us";
+        if (state.mode === "custom") {
+          return (state.customText || "").trim() || "Escribe tu texto personalizado.";
+        }
+
+        if (state.mode === "code") {
+          const snippets = CODE_SNIPPETS[state.codeLang] || CODE_SNIPPETS.python;
+          return pickRandom(snippets);
+        }
+
+        if (state.mode === "lesson") {
+          const les = LESSONS.find((l) => l.id === state.lessonId) || LESSONS[0];
+          if (les.sentences_es) {
+            const pool = isEn ? les.sentences_en : les.sentences_es;
+            const s1 = pickRandom(pool);
+            let s2 = pickRandom(pool);
+            if (pool.length > 1 && s2 === s1) s2 = pool[(pool.indexOf(s1) + 1) % pool.length];
+            return s1 + " " + s2;
+          }
+          const pool = isEn ? les.words_en : les.words_es;
+          const out = [];
+          for (let i = 0; i < 24; i++) out.push(pickRandom(pool));
+          return out.join(" ");
+        }
+
+        if (state.mode === "weak") {
+          const weak = getWeakChars().slice(0, 5).map((w) => w.ch);
+          const basePool = isEn ? COMMON_WORDS_EN : COMMON_WORDS_ES;
+          if (weak.length === 0) {
+            const fallback = ["a", "s", "d", "f", "j", "k", "l"];
+            const out = [];
+            for (let i = 0; i < 24; i++) out.push(pickRandom(basePool));
+            return out.join(" ");
+          }
+          const matching = basePool.filter((w) => weak.some((ch) => w.toLowerCase().includes(ch)));
+          const drills = [];
+          for (let i = 0; i < 24; i++) {
+            if (i % 3 === 0 || matching.length === 0) {
+              const c1 = pickRandom(weak);
+              const c2 = pickRandom(weak);
+              drills.push(c1 + c2 + c1 + c2);
+            } else {
+              drills.push(pickRandom(matching));
+            }
+          }
+          return drills.join(" ");
+        }
+
+        // Timed or Sprint
+        const wordCount = state.mode === "sprint" ? 30 : Math.max(45, Math.round((state.timedSec / 60) * 75));
+        const pool = isEn ? COMMON_WORDS_EN : COMMON_WORDS_ES;
+        const words = [];
+        for (let i = 0; i < wordCount; i++) {
+          let w = pickRandom(pool);
+          if (!state.accents) w = stripAccents(w);
+          if (state.caps && i % 5 === 0) {
+            w = w.charAt(0).toUpperCase() + w.slice(1);
+          }
+          if (state.accents && i > 0 && i % 7 === 0) {
+            w += i % 14 === 0 ? "." : ",";
+          }
+          words.push(w);
+        }
+        return words.join(" ");
+      }
+
+      /* ===================== KEYBOARD RENDER & HIGHLIGHT ===================== */
+      function findKeyDef(ch) {
+        const lower = ch.toLowerCase();
+        const base = ACCENT_BASE[lower] || lower;
+        const rows = LAYOUTS[state.layout];
+        for (const row of rows) {
+          for (const key of row) {
+            if (key.k.toLowerCase() === base || (key.s && key.s.toLowerCase() === base)) {
+              return key;
+            }
+          }
+        }
+        return null;
+      }
+
+      function renderKeyboard() {
+        const rows = LAYOUTS[state.layout];
+        visualKeyboard.innerHTML = "";
+        visualKeyboard.classList.toggle("blind", state.blind);
+
+        rows.forEach((row) => {
+          const rEl = document.createElement("div");
+          rEl.className = "kb-row";
+          row.forEach((key) => {
+            const kEl = document.createElement("div");
+            kEl.className = "key" + (key.w ? " " + key.w : "") + (key.bump ? " bump" : "");
+            kEl.dataset.finger = key.f;
+            kEl.dataset.key = key.k.toLowerCase();
+            if (key.s) kEl.dataset.shift = key.s.toLowerCase();
+            if (key.code) kEl.dataset.code = key.code;
+
+            if (key.s) {
+              const sub = document.createElement("span");
+              sub.className = "sub-cap";
+              sub.textContent = key.s;
+              kEl.appendChild(sub);
+            }
+            const mainSpan = document.createElement("span");
+            mainSpan.textContent = key.label || (key.k.length === 1 ? key.k.toUpperCase() : key.k);
+            kEl.appendChild(mainSpan);
+            rEl.appendChild(kEl);
+          });
+          visualKeyboard.appendChild(rEl);
+        });
+        updateNextKeyHighlight();
+      }
+
+      function updateNextKeyHighlight() {
+        visualKeyboard.querySelectorAll(".key.target, .key.shift-target").forEach((el) => {
+          el.classList.remove("target", "shift-target");
+        });
+
+        if (state.finished || state.typed.length >= state.targetText.length) return;
+
+        const nextChar = state.targetText[state.typed.length];
+        const lower = nextChar.toLowerCase();
+        const base = ACCENT_BASE[lower] || lower;
+        const isUpper = nextChar !== lower;
+        let needsShift = isUpper;
+
+        let targetEl = null;
+        visualKeyboard.querySelectorAll(".key").forEach((el) => {
+          if (el.dataset.key === base) targetEl = el;
+          else if (el.dataset.shift === base) {
+            targetEl = el;
+            needsShift = true;
+          }
+        });
+
+        const def = findKeyDef(nextChar);
+        if (targetEl) targetEl.classList.add("target");
+
+        let fingerInfo = def ? FINGER_NAMES[def.f] : FINGER_NAMES.th;
+        let shiftText = "";
+        if (needsShift && def) {
+          const isLeftHand = def.f.startsWith("l");
+          const shiftCode = isLeftHand ? "ShiftRight" : "ShiftLeft";
+          const shiftEl = visualKeyboard.querySelector(`.key[data-code="${shiftCode}"]`);
+          if (shiftEl) shiftEl.classList.add("shift-target");
+          shiftText = isLeftHand ? "Shift Derecho + " : "Shift Izquierdo + ";
+        }
+
+        const displayChar = nextChar === " " ? "Espacio" : nextChar;
+        $("nextFingerDot").style.background = fingerInfo.color;
+        $("nextFingerText").textContent = `Siguiente: "${displayChar}" → ${shiftText}${fingerInfo.name}`;
+      }
+
+      function flashKey(ch, isOk) {
+        const lower = ch.toLowerCase();
+        const base = ACCENT_BASE[lower] || lower;
+        visualKeyboard.querySelectorAll(".key").forEach((el) => {
+          if (el.dataset.key === base || el.dataset.shift === base) {
+            const cls = isOk ? "pressed-ok" : "pressed-err";
+            el.classList.add(cls);
+            setTimeout(() => el.classList.remove(cls), 140);
+          }
+        });
+      }
+
+      /* ===================== TYPING RENDER & METRICS ===================== */
+      function renderViewport() {
+        const frag = document.createDocumentFragment();
+        const target = state.targetText;
+        const typed = state.typed;
+
+        for (let i = 0; i < target.length; i++) {
+          const sp = document.createElement("span");
+          const ch = target[i];
+          sp.className = "char" + (ch === " " ? " space-char" : "");
+          if (i < typed.length) {
+            sp.classList.add(typed[i] === ch ? "correct" : "wrong");
+          } else if (i === typed.length) {
+            sp.classList.add("current");
+          }
+          sp.textContent = ch;
+          frag.appendChild(sp);
+        }
+
+        typingViewport.innerHTML = "";
+        typingViewport.appendChild(frag);
+
+        const cur = typingViewport.querySelector(".char.current");
+        if (cur) {
+          const vpRect = typingViewport.getBoundingClientRect();
+          const curRect = cur.getBoundingClientRect();
+          if (curRect.bottom > vpRect.bottom - 18 || curRect.top < vpRect.top + 8) {
+            cur.scrollIntoView({ block: "center", behavior: "smooth" });
+          }
+        }
+        updateNextKeyHighlight();
+      }
+
+      function computeMetrics() {
+        const elapsedMs = state.started ? Math.max(1000, Date.now() - state.startTime) : 0;
+        const mins = elapsedMs / 60000;
+        let correctChars = 0;
+        for (let i = 0; i < state.typed.length; i++) {
+          if (state.typed[i] === state.targetText[i]) correctChars++;
+        }
+
+        const wpm = mins > 0 ? Math.round((correctChars / 5) / mins) : 0;
+        const rawWpm = mins > 0 ? Math.round((state.totalKeystrokes / 5) / mins) : 0;
+        const acc = state.totalKeystrokes > 0
+          ? Math.max(0, Math.min(100, Math.round(((state.totalKeystrokes - state.errors) / state.totalKeystrokes) * 100)))
+          : 100;
+
+        let rhythm = null;
+        if (state.intervals.length >= 5) {
+          const mean = state.intervals.reduce((a, b) => a + b, 0) / state.intervals.length;
+          const variance = state.intervals.reduce((a, b) => a + Math.pow(b - mean, 2), 0) / state.intervals.length;
+          const cv = mean > 0 ? Math.sqrt(variance) / mean : 0;
+          rhythm = Math.max(0, Math.min(100, Math.round((1 - Math.min(cv, 1)) * 100)));
+        }
+
+        return { wpm, rawWpm, acc, rhythm, elapsedSec: Math.floor(elapsedMs / 1000), correctChars };
+      }
+
+      function updateLiveUI() {
+        const m = computeMetrics();
+        $("liveWpm").textContent = String(m.wpm);
+        $("liveRaw").textContent = `Bruto: ${m.rawWpm} PPM`;
+        $("liveAcc").textContent = `${m.acc}%`;
+        $("liveAcc").style.color = m.acc >= 95 ? "var(--ok)" : (m.acc >= 88 ? "var(--warn)" : "var(--err)");
+        $("liveRhythm").textContent = m.rhythm !== null ? `${m.rhythm}%` : "—";
+        $("liveErr").textContent = String(state.errors);
+        $("liveStreak").textContent = `Racha: ${state.streak}`;
+
+        if (state.mode === "timed" || state.mode === "sprint") {
+          const total = state.mode === "sprint" ? 15 : state.timedSec;
+          const rem = Math.max(0, total - m.elapsedSec);
+          const mm = Math.floor(rem / 60);
+          const ss = String(rem % 60).padStart(2, "0");
+          $("timeLabel").textContent = "Restante";
+          $("liveTime").textContent = `${mm}:${ss}`;
+          const pct = state.started ? Math.min(100, Math.round((m.elapsedSec / total) * 100)) : 0;
+          $("progressFill").style.width = `${pct}%`;
+          $("liveProgress").textContent = `${pct}% tiempo`;
+        } else {
+          const mm = Math.floor(m.elapsedSec / 60);
+          const ss = String(m.elapsedSec % 60).padStart(2, "0");
+          $("timeLabel").textContent = "Tiempo";
+          $("liveTime").textContent = `${mm}:${ss}`;
+          const pct = state.targetText.length > 0 ? Math.round((state.typed.length / state.targetText.length) * 100) : 0;
+          $("progressFill").style.width = `${pct}%`;
+          $("liveProgress").textContent = `${pct}% completado`;
+        }
+      }
+
+      /* ===================== SESSION LIFECYCLE ===================== */
+      function resetSession(regenerate = true) {
+        if (state.timerId) {
+          clearInterval(state.timerId);
+          state.timerId = null;
+        }
+        if (regenerate || !state.targetText) {
+          state.targetText = buildPracticeText();
+        }
+        state.typed = "";
+        state.started = false;
+        state.finished = false;
+        state.startTime = 0;
+        state.lastKeyTime = 0;
+        state.intervals = [];
+        state.errors = 0;
+        state.totalKeystrokes = 0;
+        state.streak = 0;
+        state.sessionKeyErrors = {};
+        hiddenInput.value = "";
+
+        updateHeaderLabels();
+        renderViewport();
+        updateLiveUI();
+      }
+
+      function updateHeaderLabels() {
+        const les = LESSONS.find((l) => l.id === state.lessonId) || LESSONS[0];
+        if (state.mode === "lesson") {
+          $("arenaTitle").textContent = `Lección ${les.id}: ${les.title}`;
+          $("coachTipText").textContent = les.tip;
+        } else if (state.mode === "weak") {
+          $("arenaTitle").textContent = "Entrenamiento Adaptativo: Teclas Débiles (Estilo Keybr)";
+          $("coachTipText").textContent = "Este ejercicio prioriza las teclas donde tienes mayor tasa de error o menor velocidad.";
+        } else if (state.mode === "timed") {
+          $("arenaTitle").textContent = `Test Cronometrado (${state.timedSec / 60} min)`;
+          $("coachTipText").textContent = pickRandom(COACH_TIPS);
+        } else if (state.mode === "sprint") {
+          $("arenaTitle").textContent = "Sprint de Velocidad (15 segundos)";
+          $("coachTipText").textContent = "Mantén el ritmo fluido sin sacrificar la precisión por debajo del 95%.";
+        } else if (state.mode === "code") {
+          $("arenaTitle").textContent = `Práctica de Código: ${CODE_LANG_NAMES[state.codeLang] || state.codeLang}`;
+          $("coachTipText").textContent = "Presta atención a llaves, paréntesis, punto y coma y barras invertidas usando el meñique derecho.";
+        } else {
+          $("arenaTitle").textContent = "Práctica de Texto Personalizado";
+          $("coachTipText").textContent = "Practica con tus propios textos o fragmentos de código.";
+        }
+      }
+
+      function startTimerIfNeeded() {
+        if (state.started) return;
+        state.started = true;
+        state.startTime = Date.now();
+        state.lastKeyTime = state.startTime;
+        state.timerId = setInterval(() => {
+          updateLiveUI();
+          if (state.mode === "timed" || state.mode === "sprint") {
+            const limit = state.mode === "sprint" ? 15 : state.timedSec;
+            if ((Date.now() - state.startTime) / 1000 >= limit) {
+              finishSession();
+            }
+          }
+        }, 250);
+      }
+
+      function finishSession() {
+        if (state.finished) return;
+        state.finished = true;
+        if (state.timerId) {
+          clearInterval(state.timerId);
+          state.timerId = null;
+        }
+        playClick("done");
+
+        const m = computeMetrics();
+        const entry = {
+          ts: Date.now(),
+          mode: state.mode,
+          wpm: m.wpm,
+          acc: m.acc,
+          rhythm: m.rhythm || 0,
+          sec: Math.max(1, m.elapsedSec)
+        };
+        state.history.push(entry);
+
+        if (state.mode === "lesson") {
+          const prev = state.lessonBest[state.lessonId];
+          if (!prev || m.wpm > prev.wpm || (m.wpm === prev.wpm && m.acc > prev.acc)) {
+            state.lessonBest[state.lessonId] = { wpm: m.wpm, acc: m.acc };
+          }
+        }
+        savePersist();
+
+        // Populate Result Modal
+        $("resTitle").textContent = m.acc >= 95 ? "¡Excelente Precisión!" : "Sesión Completada";
+        const badge = $("resBadge");
+        if (m.acc >= 95 && m.wpm >= 60) {
+          badge.style.background = "var(--ok-soft)";
+          badge.style.color = "var(--ok)";
+          badge.textContent = "Nivel Profesional (≥60 PPM y ≥95% precisión). ¡Listo para certificación!";
+        } else if (m.acc >= 95 && m.wpm >= 40) {
+          badge.style.background = "var(--ok-soft)";
+          badge.style.color = "var(--ok)";
+          badge.textContent = "Nivel Certificado Básico alcanzado (≥40 PPM y ≥95% precisión).";
+        } else if (m.acc >= 95) {
+          badge.style.background = "var(--accent-soft)";
+          badge.style.color = "var(--accent)";
+          badge.textContent = "Precisión excelente (≥95%). Sigue practicando para subir tus PPM gradualmente.";
+        } else {
+          badge.style.background = "var(--warn-soft)";
+          badge.style.color = "var(--warn)";
+          badge.textContent = "Consejo certificado: baja un poco el ritmo para superar el 95% de precisión antes de acelerar.";
+        }
+
+        $("resWpm").textContent = `${m.wpm} PPM`;
+        $("resAcc").textContent = `${m.acc}%`;
+        $("resRhythm").textContent = m.rhythm !== null ? `${m.rhythm}%` : "—";
+        $("resErrTime").textContent = `${state.errors} / ${m.elapsedSec}s`;
+
+        const weakList = Object.entries(state.sessionKeyErrors).sort((a, b) => b[1] - a[1]).slice(0, 4);
+        $("resWeakBox").textContent = weakList.length
+          ? "Teclas con más errores en esta sesión: " + weakList.map(([k, v]) => `"${k === " " ? "Espacio" : k}" (${v})`).join(", ")
+          : "¡Cero errores en teclas específicas!";
+
+        $("resNextBtn").style.display = state.mode === "lesson" && state.lessonId < LESSONS.length ? "inline-flex" : "none";
+        $("resultModal").classList.add("open");
+        renderStatsView();
+        renderLessonsGrid();
+      }
+
+      /* ===================== INPUT HANDLING (SUPPORTS DEAD KEYS & ACCENTS) ===================== */
+      function processNewInput(newValue) {
+        if (state.finished) return;
+
+        // Handle deletion
+        if (newValue.length < state.typed.length) {
+          state.typed = newValue;
+          renderViewport();
+          updateLiveUI();
+          return;
+        }
+
+        const added = newValue.slice(state.typed.length);
+        if (!added) return;
+
+        startTimerIfNeeded();
+
+        for (let i = 0; i < added.length; i++) {
+          if (state.typed.length >= state.targetText.length) break;
+          const ch = added[i];
+          const expected = state.targetText[state.typed.length];
+          const now = Date.now();
+          const delta = Math.min(2000, now - state.lastKeyTime);
+          state.lastKeyTime = now;
+          if (state.totalKeystrokes > 0) state.intervals.push(delta);
+
+          state.totalKeystrokes++;
+          const statKey = expected.toLowerCase();
+          if (!state.keyStats[statKey]) state.keyStats[statKey] = { hits: 0, errors: 0, totalMs: 0 };
+
+          if (ch === expected) {
+            state.streak++;
+            state.keyStats[statKey].hits++;
+            state.keyStats[statKey].totalMs += delta;
+            playClick("ok");
+            flashKey(expected, true);
+          } else {
+            state.errors++;
+            state.streak = 0;
+            state.keyStats[statKey].errors++;
+            state.sessionKeyErrors[statKey] = (state.sessionKeyErrors[statKey] || 0) + 1;
+            playClick("err");
+            flashKey(expected, false);
+          }
+
+          state.typed += ch;
+        }
+
+        // Keep input synced
+        if (hiddenInput.value !== state.typed) {
+          hiddenInput.value = state.typed;
+        }
+
+        renderViewport();
+        updateLiveUI();
+
+        if (state.typed.length >= state.targetText.length) {
+          finishSession();
+        }
+      }
+
+      let isComposing = false;
+      hiddenInput.addEventListener("compositionstart", () => { isComposing = true; });
+      hiddenInput.addEventListener("compositionend", () => {
+        isComposing = false;
+        processNewInput(hiddenInput.value);
+      });
+      hiddenInput.addEventListener("input", () => {
+        if (!isComposing) processNewInput(hiddenInput.value);
+      });
+
+      hiddenInput.addEventListener("focus", () => {
+        focusOverlay.classList.add("hidden");
+        arenaCard.classList.add("focused");
+      });
+
+      hiddenInput.addEventListener("blur", () => {
+        if (!state.finished && state.view === "practice") {
+          focusOverlay.classList.remove("hidden");
+        }
+        arenaCard.classList.remove("focused");
+      });
+
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape" && state.view === "practice") {
+          if ($("resultModal").classList.contains("open")) {
+            $("resultModal").classList.remove("open");
+          } else {
+            resetSession(false);
+            hiddenInput.focus();
+          }
+          return;
+        }
+        if (state.view === "practice" &&
+            !$("resultModal").classList.contains("open") &&
+            !$("customModal").classList.contains("open") &&
+            document.activeElement !== hiddenInput &&
+            document.activeElement.tagName !== "SELECT" &&
+            document.activeElement.tagName !== "INPUT" &&
+            document.activeElement.tagName !== "TEXTAREA") {
+          if (e.key.length === 1 || e.key === "Backspace") {
+            hiddenInput.focus();
+          }
+        }
+      });
+
+      function focusArena() {
+        initAudio();
+        hiddenInput.focus();
+      }
+      arenaCard.addEventListener("click", focusArena);
+      $("focusStartBtn").addEventListener("click", (e) => {
+        e.stopPropagation();
+        focusArena();
+      });
+
+      /* ===================== VIEWS: LESSONS, STATS & CERTIFICATE ===================== */
+      function renderLessonsGrid() {
+        const grid = $("lessonsGrid");
+        grid.innerHTML = "";
+        LESSONS.forEach((les) => {
+          const best = state.lessonBest[les.id];
+          let stars = "☆☆☆";
+          if (best) {
+            if (best.acc >= 95 && best.wpm >= 50) stars = "★★★";
+            else if (best.acc >= 95 && best.wpm >= 30) stars = "★★☆";
+            else stars = "★☆☆";
+          }
+          const card = document.createElement("div");
+          card.className = "card lesson-card" + (state.lessonId === les.id ? " current-lesson" : "");
+          card.innerHTML = `
+            <div class="lesson-top">
+              <span class="lesson-num">Lección ${les.id}</span>
+              <span class="lesson-stars" title="Estrellas según precisión ≥95% y PPM">${stars}</span>
+            </div>
+            <h3 style="font-size:0.98rem;">${les.title}</h3>
+            <div class="lesson-keys-preview">${les.keys}</div>
+            <p style="font-size:0.8rem;color:var(--text-muted);">${les.tip}</p>
+            <div style="font-size:0.78rem;color:var(--text-dim);margin-top:auto;">
+              ${best ? `Mejor marca: <strong>${best.wpm} PPM</strong> (${best.acc}%)` : "Sin completar aún"}
+            </div>
+          `;
+          card.addEventListener("click", () => {
+            state.lessonId = les.id;
+            setMode("lesson");
+            switchView("practice");
+            focusArena();
+          });
+          grid.appendChild(card);
+        });
+      }
+
+      function renderStatsView() {
+        const hist = state.history;
+        $("stSessions").textContent = String(hist.length);
+        const certifiedSessions = hist.filter((h) => h.acc >= 95);
+        const bestCertified = certifiedSessions.reduce((mx, h) => Math.max(mx, h.wpm), 0);
+        $("stBestWpm").textContent = String(bestCertified);
+        const avgAcc = hist.length ? Math.round(hist.reduce((s, h) => s + h.acc, 0) / hist.length) : null;
+        $("stAvgAcc").textContent = avgAcc !== null ? `${avgAcc}%` : "—";
+        const totalSec = hist.reduce((s, h) => s + (h.sec || 0), 0);
+        $("stTotalTime").textContent = `${Math.round(totalSec / 60)}m`;
+
+        // SVG History Chart
+        const box = $("historyChartBox");
+        if (hist.length < 2) {
+          box.innerHTML = `<div style="height:100%;display:flex;align-items:center;justify-content:center;color:var(--text-dim);font-size:0.85rem;">Completa al menos 2 sesiones para ver tu gráfica de progreso.</div>`;
+        } else {
+          const slice = hist.slice(-20);
+          const w = 540, h = 175, pad = 24;
+          const maxWpm = Math.max(60, ...slice.map((d) => d.wpm));
+          const ptsWpm = slice.map((d, i) => {
+            const x = pad + (i / (slice.length - 1)) * (w - pad * 2);
+            const y = h - pad - (d.wpm / maxWpm) * (h - pad * 2);
+            return `${x.toFixed(1)},${y.toFixed(1)}`;
+          }).join(" ");
+          const ptsAcc = slice.map((d, i) => {
+            const x = pad + (i / (slice.length - 1)) * (w - pad * 2);
+            const y = h - pad - (d.acc / 100) * (h - pad * 2);
+            return `${x.toFixed(1)},${y.toFixed(1)}`;
+          }).join(" ");
+
+          box.innerHTML = `
+            <svg viewBox="0 0 ${w} ${h}" width="100%" height="100%" preserveAspectRatio="none">
+              <line x1="${pad}" y1="${h - pad}" x2="${w - pad}" y2="${h - pad}" stroke="var(--border)" />
+              <polyline fill="none" stroke="var(--ok)" stroke-width="2" stroke-dasharray="4 3" points="${ptsAcc}" />
+              <polyline fill="none" stroke="var(--accent)" stroke-width="3" points="${ptsWpm}" />
+              <text x="${pad}" y="14" fill="var(--accent)" font-size="11" font-weight="700">● PPM (máx ${maxWpm})</text>
+              <text x="${pad + 130}" y="14" fill="var(--ok)" font-size="11" font-weight="700">-- Precisión (%)</text>
+            </svg>
+          `;
+        }
+
+        // Weak Keys
+        const weakBox = $("weakKeysList");
+        const weak = getWeakChars().slice(0, 8);
+        if (weak.length === 0) {
+          weakBox.innerHTML = `<span style="font-size:0.84rem;color:var(--text-dim);">Aún no hay suficientes datos por tecla. Practica una sesión primero.</span>`;
+        } else {
+          weakBox.innerHTML = weak.map((w) => {
+            const accPct = Math.round((1 - w.errRate) * 100);
+            const lbl = w.ch === " " ? "Esp" : w.ch.toUpperCase();
+            return `<div class="weak-chip"><span class="k-char">${lbl}</span><span>${accPct}% · ${Math.round(w.avgMs)}ms</span></div>`;
+          }).join("");
+        }
+
+        // Certificate
+        $("certNameInput").value = state.certName;
+        if (bestCertified >= 40) {
+          const level = bestCertified >= 60 ? "Profesional Avanzado" : "Competente Certificado";
+          $("certSummaryText").innerHTML = `Ha demostrado un desempeño <strong>${level}</strong> con <strong>${bestCertified} PPM</strong> y precisión certificada de <strong>≥ 95%</strong> en sesiones 100% offline.`;
+        } else {
+          $("certSummaryText").innerHTML = `Completa al menos una sesión con <strong>≥ 95% de precisión</strong> y <strong>≥ 40 PPM</strong> para validar tu certificado (actual mejor válido: ${bestCertified} PPM).`;
+        }
+      }
+
+      /* ===================== NAVIGATION & CONTROLS ===================== */
+      function switchView(viewName) {
+        state.view = viewName;
+        document.querySelectorAll(".nav-btn").forEach((b) => b.classList.toggle("active", b.dataset.view === viewName));
+        document.querySelectorAll(".view").forEach((v) => v.classList.toggle("active", v.id === `view-${viewName}`));
+        if (viewName === "lessons") renderLessonsGrid();
+        if (viewName === "stats") renderStatsView();
+        if (viewName === "space") resizeSpaceCanvas();
+        else if (spaceState.running && !spaceState.paused) toggleSpacePause(true);
+      }
+
+      function setMode(mode) {
+        state.mode = mode;
+        document.querySelectorAll("#modePills .pill").forEach((p) => p.classList.toggle("active", p.dataset.mode === mode));
+        $("timedChoices").style.display = mode === "timed" ? "flex" : "none";
+        $("codeLangSelect").style.display = mode === "code" ? "inline-flex" : "none";
+        $("editCustomBtn").style.display = mode === "custom" ? "inline-flex" : "none";
+        resetSession(true);
+      }
+
+      function showToast(msg) {
+        const t = $("toast");
+        t.textContent = msg;
+        t.classList.add("show");
+        setTimeout(() => t.classList.remove("show"), 2600);
+      }
+
+      document.querySelectorAll(".nav-btn").forEach((btn) => {
+        btn.addEventListener("click", () => switchView(btn.dataset.view));
+      });
+
+      document.querySelectorAll("#modePills .pill").forEach((pill) => {
+        pill.addEventListener("click", () => {
+          setMode(pill.dataset.mode);
+          if (pill.dataset.mode === "custom") {
+            $("customTextArea").value = state.customText;
+            $("customModal").classList.add("open");
+          }
+        });
+      });
+
+      document.querySelectorAll("#timedChoices .pill").forEach((pill) => {
+        pill.addEventListener("click", () => {
+          document.querySelectorAll("#timedChoices .pill").forEach((p) => p.classList.remove("active"));
+          pill.classList.add("active");
+          state.timedSec = Number(pill.dataset.sec);
+          resetSession(true);
+        });
+      });
+
+      $("toggleAccents").addEventListener("click", () => {
+        state.accents = !state.accents;
+        $("toggleAccents").classList.toggle("on", state.accents);
+        resetSession(true);
+      });
+
+      $("codeLangSelect").addEventListener("change", (e) => {
+        state.codeLang = e.target.value;
+        resetSession(true);
+        focusArena();
+      });
+
+      $("toggleCaps").addEventListener("click", () => {
+        state.caps = !state.caps;
+        $("toggleCaps").classList.toggle("on", state.caps);
+        resetSession(true);
+      });
+
+      $("layoutSelect").value = state.layout;
+      $("layoutSelect").addEventListener("change", (e) => {
+        state.layout = e.target.value;
+        savePersist();
+        renderKeyboard();
+        resetSession(true);
+      });
+
+      $("blindBtn").classList.toggle("on", state.blind);
+      $("blindBtn").addEventListener("click", () => {
+        state.blind = !state.blind;
+        $("blindBtn").classList.toggle("on", state.blind);
+        visualKeyboard.classList.toggle("blind", state.blind);
+        savePersist();
+        showToast(state.blind ? "Modo Ciego activado: confía en tu memoria muscular" : "Modo Ciego desactivado");
+      });
+
+      $("soundBtn").classList.toggle("on", state.sound);
+      $("soundBtn").textContent = state.sound ? "Sonido: ON" : "Sonido: OFF";
+      $("soundBtn").addEventListener("click", () => {
+        state.sound = !state.sound;
+        $("soundBtn").classList.toggle("on", state.sound);
+        $("soundBtn").textContent = state.sound ? "Sonido: ON" : "Sonido: OFF";
+        savePersist();
+      });
+
+      function applyTheme() {
+        document.documentElement.setAttribute("data-theme", state.theme);
+        $("themeBtn").textContent = state.theme === "dark" ? "Tema: Oscuro" : "Tema: Claro";
+      }
+      applyTheme();
+      $("themeBtn").addEventListener("click", () => {
+        state.theme = state.theme === "dark" ? "light" : "dark";
+        applyTheme();
+        savePersist();
+      });
+
+      $("restartBtn").addEventListener("click", (e) => {
+        e.stopPropagation();
+        resetSession(false);
+        focusArena();
+      });
+
+      $("newTextBtn").addEventListener("click", (e) => {
+        e.stopPropagation();
+        resetSession(true);
+        focusArena();
+      });
+
+      $("editCustomBtn").addEventListener("click", (e) => {
+        e.stopPropagation();
+        $("customTextArea").value = state.customText;
+        $("customModal").classList.add("open");
+      });
+
+      /* ===================== 100% OFFLINE PDF TEXT EXTRACTOR ===================== */
+      async function inflateBytes(bytes) {
+        if (typeof DecompressionStream === "undefined") return null;
+        for (const fmt of ["deflate", "deflate-raw"]) {
+          try {
+            const ds = new DecompressionStream(fmt);
+            const writer = ds.writable.getWriter();
+            writer.write(bytes);
+            writer.close();
+            const buf = await new Response(ds.readable).arrayBuffer();
+            return new Uint8Array(buf);
+          } catch (e) {}
+        }
+        return null;
+      }
+
+      function bytesToLatin1(bytes) {
+        let out = "";
+        const chunk = 0x8000;
+        for (let i = 0; i < bytes.length; i += chunk) {
+          out += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
+        }
+        return out;
+      }
+
+      function decodePdfLiteral(raw) {
+        let res = "";
+        for (let i = 0; i < raw.length; i++) {
+          const c = raw[i];
+          if (c === "\\") {
+            const n = raw[++i];
+            if (n === "n") res += "\n";
+            else if (n === "r") res += "\r";
+            else if (n === "t") res += "\t";
+            else if (n === "b" || n === "f") res += " ";
+            else if (n === "(" || n === ")" || n === "\\") res += n;
+            else if (n >= "0" && n <= "7") {
+              let oct = n;
+              if (raw[i + 1] >= "0" && raw[i + 1] <= "7") oct += raw[++i];
+              if (raw[i + 1] >= "0" && raw[i + 1] <= "7") oct += raw[++i];
+              res += String.fromCharCode(parseInt(oct, 8));
+            } else if (n === "\n" || n === "\r") {
+              if (n === "\r" && raw[i + 1] === "\n") i++;
+            } else if (n !== undefined) {
+              res += n;
+            }
+          } else {
+            res += c;
+          }
+        }
+        if (res.length >= 2 && res.charCodeAt(0) === 0xfe && res.charCodeAt(1) === 0xff) {
+          let u16 = "";
+          for (let j = 2; j + 1 < res.length; j += 2) {
+            u16 += String.fromCharCode((res.charCodeAt(j) << 8) | res.charCodeAt(j + 1));
+          }
+          return u16;
+        }
+        return res;
+      }
+
+      function decodePdfHex(hex, cmap) {
+        const clean = hex.replace(/\s+/g, "");
+        if (cmap && cmap.size > 0) {
+          let mapped = "";
+          const step = clean.length >= 4 && clean.length % 4 === 0 ? 4 : 2;
+          for (let i = 0; i + step <= clean.length; i += step) {
+            const code = clean.slice(i, i + step).toUpperCase();
+            if (cmap.has(code)) mapped += cmap.get(code);
+            else if (step === 2) mapped += String.fromCharCode(parseInt(code, 16));
+          }
+          if (mapped.trim()) return mapped;
+        }
+        if (clean.startsWith("FEFF") && clean.length >= 8) {
+          let u16 = "";
+          for (let i = 4; i + 3 < clean.length; i += 4) {
+            u16 += String.fromCharCode(parseInt(clean.slice(i, i + 4), 16));
+          }
+          return u16;
+        }
+        let out = "";
+        for (let i = 0; i + 1 < clean.length; i += 2) {
+          const code = parseInt(clean.slice(i, i + 2), 16);
+          if (code >= 32 || code === 10 || code === 13 || code === 9) {
+            out += String.fromCharCode(code);
+          }
+        }
+        return out;
+      }
+
+      function parseCMap(text, cmap) {
+        const bfchar = /beginbfchar([\s\S]*?)endbfchar/g;
+        let m;
+        while ((m = bfchar.exec(text)) !== null) {
+          const pairs = /<([0-9A-Fa-f]+)>\s*<([0-9A-Fa-f]+)>/g;
+          let p;
+          while ((p = pairs.exec(m[1])) !== null) {
+            const dstHex = p[2];
+            let uni = "";
+            for (let i = 0; i + 3 < dstHex.length; i += 4) {
+              uni += String.fromCharCode(parseInt(dstHex.slice(i, i + 4), 16));
+            }
+            if (!uni && dstHex.length === 2) uni = String.fromCharCode(parseInt(dstHex, 16));
+            cmap.set(p[1].toUpperCase(), uni);
+          }
+        }
+      }
+
+      function extractTextFromStream(streamText, cmap) {
+        const parts = [];
+        let i = 0;
+        const len = streamText.length;
+        let inArray = false;
+        let lastToken = "";
+
+        while (i < len) {
+          const ch = streamText[i];
+          if (ch === "(") {
+            let depth = 1;
+            let buf = "";
+            i++;
+            while (i < len && depth > 0) {
+              const c = streamText[i];
+              if (c === "\\") {
+                buf += c + (streamText[i + 1] || "");
+                i += 2;
+                continue;
+              }
+              if (c === "(") depth++;
+              else if (c === ")") {
+                depth--;
+                if (depth === 0) { i++; break; }
+              }
+              buf += c;
+              i++;
+            }
+            const decoded = decodePdfLiteral(buf);
+            if (decoded) lastToken = decoded;
+            if (inArray && decoded) parts.push(decoded);
+            continue;
+          }
+          if (ch === "<" && streamText[i + 1] !== "<") {
+            const end = streamText.indexOf(">", i + 1);
+            if (end !== -1) {
+              const hex = streamText.slice(i + 1, end);
+              const decoded = decodePdfHex(hex, cmap);
+              if (decoded) lastToken = decoded;
+              if (inArray && decoded) parts.push(decoded);
+              i = end + 1;
+              continue;
+            }
+          }
+          if (ch === "[") {
+            inArray = true;
+            i++;
+            continue;
+          }
+          if (ch === "]") {
+            inArray = false;
+            i++;
+            continue;
+          }
+          if (!inArray && /[A-Za-z'"]/.test(ch)) {
+            let op = ch;
+            let j = i + 1;
+            while (j < len && /[A-Za-z0-9*'"]/.test(streamText[j])) op += streamText[j++];
+            if ((op === "Tj" || op === "'" || op === "\"") && lastToken) {
+              parts.push(lastToken);
+              lastToken = "";
+              if (op === "'" || op === "\"") parts.push("\n");
+            } else if (op === "TD" || op === "Td" || op === "T*" || op === "ET") {
+              parts.push(" ");
+            }
+            i = j;
+            continue;
+          }
+          i++;
+        }
+        return parts.join("");
+      }
+
+      async function extractPdfText(arrayBuffer) {
+        const bytes = new Uint8Array(arrayBuffer);
+        const latin = bytesToLatin1(bytes);
+        const cmap = new Map();
+        const decodedStreams = [];
+
+        const streamRegex = /<<([\s\S]*?)>>\s*stream\r?\n([\s\S]*?)\r?\n?endstream/g;
+        let m;
+        while ((m = streamRegex.exec(latin)) !== null) {
+          const dict = m[1];
+          if (/\/Subtype\s*\/Image\b/.test(dict)) continue;
+          const startIdx = m.index + m[0].indexOf("stream") + 6;
+          const nlOffset = latin[startIdx] === "\r" && latin[startIdx + 1] === "\n" ? 2 : (latin[startIdx] === "\n" ? 1 : 0);
+          const rawStart = startIdx + nlOffset;
+          const rawEnd = m.index + m[0].lastIndexOf("endstream");
+          const rawBytes = bytes.subarray(rawStart, rawEnd);
+
+          let streamStr = "";
+          if (/\/FlateDecode\b|\/Fl\b/.test(dict)) {
+            const inf = await inflateBytes(rawBytes);
+            if (!inf) continue;
+            streamStr = bytesToLatin1(inf);
+          } else {
+            streamStr = bytesToLatin1(rawBytes);
+          }
+
+          if (streamStr.includes("beginbfchar")) {
+            parseCMap(streamStr, cmap);
+          } else if (streamStr.includes("BT") || streamStr.includes("Tj") || streamStr.includes("TJ")) {
+            decodedStreams.push(streamStr);
+          }
+        }
+
+        const rawText = decodedStreams.map((s) => extractTextFromStream(s, cmap)).join("\n");
+        return rawText
+          .replace(/[ \t]+/g, " ")
+          .replace(/\n\s*\n+/g, "\n")
+          .replace(/([a-záéíóúñ])-\s+([a-záéíóúñ])/gi, "$1$2")
+          .trim();
+      }
+
+      async function handleImportedFile(file) {
+        if (!file) return;
+        const statusEl = $("pdfStatus");
+        const name = file.name.toLowerCase();
+        statusEl.textContent = `Procesando "${file.name}"...`;
+
+        try {
+          if (name.endsWith(".txt") || name.endsWith(".md")) {
+            const text = await file.text();
+            const cleaned = text.replace(/\s+/g, " ").trim();
+            if (!cleaned) {
+              statusEl.textContent = "El archivo está vacío.";
+              return;
+            }
+            $("customTextArea").value = cleaned;
+            statusEl.textContent = `Listo: ${cleaned.length} caracteres cargados de "${file.name}".`;
+            return;
+          }
+
+          if (name.endsWith(".pdf") || file.type === "application/pdf") {
+            const buf = await file.arrayBuffer();
+            const extracted = await extractPdfText(buf);
+            if (!extracted || extracted.length < 3) {
+              statusEl.textContent = "No se detectó texto seleccionable (puede ser un PDF escaneado como imagen).";
+              showToast("PDF sin texto extraíble: pega el texto manualmente si es una imagen.");
+              return;
+            }
+            $("customTextArea").value = extracted;
+            statusEl.textContent = `Listo: ${extracted.length} caracteres extraídos de "${file.name}".`;
+            showToast("Texto del PDF extraído correctamente.");
+            return;
+          }
+
+          statusEl.textContent = "Formato no compatible. Usa .pdf, .txt o .md.";
+        } catch (err) {
+          statusEl.textContent = "Error al leer el archivo.";
+        }
+      }
+
+      $("pdfDropzone").addEventListener("click", () => $("pdfFileInput").click());
+      $("pdfFileInput").addEventListener("change", (e) => {
+        if (e.target.files && e.target.files[0]) handleImportedFile(e.target.files[0]);
+        e.target.value = "";
+      });
+      $("pdfDropzone").addEventListener("dragover", (e) => {
+        e.preventDefault();
+        $("pdfDropzone").classList.add("dragover");
+      });
+      $("pdfDropzone").addEventListener("dragleave", () => {
+        $("pdfDropzone").classList.remove("dragover");
+      });
+      $("pdfDropzone").addEventListener("drop", (e) => {
+        e.preventDefault();
+        $("pdfDropzone").classList.remove("dragover");
+        if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]) {
+          handleImportedFile(e.dataTransfer.files[0]);
+        }
+      });
+
+      $("cleanCustomBtn").addEventListener("click", () => {
+        const raw = $("customTextArea").value;
+        $("customTextArea").value = raw.replace(/\s+/g, " ").trim();
+        showToast("Formato limpiado.");
+      });
+
+      $("closeCustomBtn").addEventListener("click", () => $("customModal").classList.remove("open"));
+      $("saveCustomBtn").addEventListener("click", () => {
+        const val = $("customTextArea").value.trim();
+        if (!val) {
+          showToast("Escribe al menos una palabra para practicar.");
+          return;
+        }
+        state.customText = val;
+        $("customModal").classList.remove("open");
+        if (state.view === "space") {
+          spaceState.wordSource = "custom";
+          document.querySelectorAll("#spaceSourceRow .pill").forEach((p) => p.classList.toggle("active", p.dataset.src === "custom"));
+          showToast("Palabras del texto/PDF listas para los meteoritos.");
+          if (spaceState.running) startSpaceGame();
+        } else {
+          resetSession(true);
+          focusArena();
+        }
+      });
+
+      $("closeResBtn").addEventListener("click", () => $("resultModal").classList.remove("open"));
+      $("resRepeatBtn").addEventListener("click", () => {
+        $("resultModal").classList.remove("open");
+        resetSession(false);
+        focusArena();
+      });
+      $("resWeakBtn").addEventListener("click", () => {
+        $("resultModal").classList.remove("open");
+        setMode("weak");
+        focusArena();
+      });
+      $("resNextBtn").addEventListener("click", () => {
+        $("resultModal").classList.remove("open");
+        if (state.lessonId < LESSONS.length) state.lessonId++;
+        setMode("lesson");
+        focusArena();
+      });
+
+      $("trainWeakBtn").addEventListener("click", () => {
+        setMode("weak");
+        switchView("practice");
+        focusArena();
+      });
+
+      $("clearStatsBtn").addEventListener("click", () => {
+        state.history = [];
+        state.keyStats = {};
+        state.lessonBest = {};
+        savePersist();
+        renderStatsView();
+        renderLessonsGrid();
+        showToast("Historial reiniciado.");
+      });
+
+      $("certNameInput").addEventListener("input", (e) => {
+        state.certName = e.target.value;
+        savePersist();
+      });
+
+      $("printCertBtn").addEventListener("click", () => {
+        window.print();
+      });
+
+      /* ===================== SPACE METEORITE GAME ===================== */
+      const spaceCanvas = $("spaceCanvas");
+      const spaceCtx = spaceCanvas.getContext("2d");
+      const spaceStage = $("spaceStage");
+      const spaceInput = $("spaceInput");
+
+      const ENEMY_ROSTER = [
+        { name: "Explorador Carmesí", hull: "#e11d48", core: "#fda4af", hp: 7, shape: "scout", speed: 0.16 },
+        { name: "Fragata Ámbar", hull: "#d97706", core: "#fde68a", hp: 9, shape: "frigate", speed: 0.21 },
+        { name: "Destructor Violeta", hull: "#7c3aed", core: "#ddd6fe", hp: 11, shape: "destroyer", speed: 0.25 },
+        { name: "Acorazado Esmeralda", hull: "#059669", core: "#a7f3d0", hp: 13, shape: "battleship", speed: 0.28 },
+        { name: "Nave Nodriza Omega", hull: "#0284c7", core: "#bae6fd", hp: 16, shape: "mothership", speed: 0.32 }
+      ];
+
+      const SOLO_BOSS_HP = { novice: 12, intermediate: 18, expert: 24 };
+
+      const spaceState = {
+        diff: "intermediate", // novice | intermediate | expert | campaign
+        wordSource: "dict", // dict | code | custom
+        codeLang: "python",
+        running: false,
+        paused: false,
+        over: false,
+        rafId: null,
+        lastTs: 0,
+        spawnTimer: 0,
+        wave: 1,
+        enemyHp: 18,
+        enemyMaxHp: 18,
+        score: 0,
+        lives: 3,
+        combo: 1,
+        hits: 0,
+        misses: 0,
+        shake: 0,
+        enemyX: 0.5,
+        enemyDir: 1,
+        meteors: [],
+        lasers: [],
+        particles: [],
+        stars: Array.from({ length: 55 }, () => ({
+          x: Math.random(),
+          y: Math.random(),
+          r: 0.8 + Math.random() * 1.6,
+          s: 0.015 + Math.random() * 0.04
+        })),
+        lockedId: null,
+        nextId: 1
+      };
+
+      function resizeSpaceCanvas() {
+        const rect = spaceStage.getBoundingClientRect();
+        if (rect.width > 0 && rect.height > 0) {
+          spaceCanvas.width = rect.width;
+          spaceCanvas.height = rect.height;
+          drawSpaceScene();
+        }
+      }
+      window.addEventListener("resize", () => {
+        if (state.view === "space") resizeSpaceCanvas();
+      });
+
+      function getCustomSpaceWords() {
+        const tokens = stripAccents(state.customText || "")
+          .toLowerCase()
+          .replace(/[^a-z0-9\s]/g, " ")
+          .split(/\s+/)
+          .filter((w) => w.length >= 2 && w.length <= 14);
+        return Array.from(new Set(tokens));
+      }
+
+      function getSpaceWord() {
+        const diff = spaceState.diff;
+        let cleanPool = [];
+
+        if (spaceState.wordSource === "custom") {
+          cleanPool = getCustomSpaceWords();
+          if (cleanPool.length === 0) cleanPool = ["texto", "pdf", "practica"];
+        } else if (spaceState.wordSource === "code") {
+          cleanPool = CODE_WORDS[spaceState.codeLang] || CODE_WORDS.python;
+        } else {
+          const pool = state.layout === "en-us" ? COMMON_WORDS_EN : COMMON_WORDS_ES;
+          cleanPool = pool.map((w) => stripAccents(w).toLowerCase()).filter((w) => w.length >= 3);
+        }
+
+        const maxLen = spaceState.wordSource === "code" ? 16 : (diff === "novice" ? 5 : (diff === "intermediate" ? 7 : Math.min(12, 6 + spaceState.wave)));
+        const minLen = spaceState.wordSource === "code" ? 2 : (diff === "expert" ? 5 : 2);
+        let filtered = cleanPool.filter((w) => w.length >= minLen && w.length <= maxLen);
+        if (filtered.length === 0) filtered = cleanPool;
+
+        const activeStarts = new Set(spaceState.meteors.map((m) => m.word[0]));
+        const uniqueStart = filtered.filter((w) => !activeStarts.has(w[0]));
+        const finalPool = uniqueStart.length > 0 ? uniqueStart : filtered;
+        return pickRandom(finalPool.length > 0 ? finalPool : ["nave", "laser", "estrella", "orbita"]);
+      }
+
+      function isHellUnlocked() {
+        return true;
+      }
+
+      function refreshSpaceMenuCards() {
+        const b = state.spaceBeaten || {};
+        const count = ["novice", "intermediate", "expert", "campaign"].filter((k) => b[k]).length;
+        const unlocked = count === 4;
+        const hellCard = $("hellDiffCard");
+        const hellBadge = $("hellBadge");
+        if (hellCard && hellBadge) {
+          hellCard.classList.toggle("locked", !unlocked);
+          hellBadge.textContent = unlocked ? "Desbloqueado · 1 Escudo" : `Bloqueado (${count}/4)`;
+          hellBadge.style.background = unlocked ? "rgba(249,115,22,0.22)" : "rgba(251,113,133,0.18)";
+          hellBadge.style.color = unlocked ? "#fb923c" : "#fb7185";
+        }
+        document.querySelectorAll("#spaceMenuGrid .diff-card").forEach((c) => {
+          const d = c.dataset.diff;
+          if (d !== "hell" && b[d]) {
+            c.style.borderColor = "rgba(52, 211, 153, 0.55)";
+          }
+        });
+      }
+
+      function getCurrentEnemy() {
+        if (spaceState.diff === "campaign") {
+          return ENEMY_ROSTER[Math.min(ENEMY_ROSTER.length - 1, spaceState.wave - 1)];
+        }
+        if (spaceState.diff === "hell") {
+          return ENEMY_ROSTER[(spaceState.wave - 1) % ENEMY_ROSTER.length];
+        }
+        if (spaceState.diff === "novice") return ENEMY_ROSTER[0];
+        if (spaceState.diff === "intermediate") return ENEMY_ROSTER[1];
+        return ENEMY_ROSTER[2];
+      }
+
+      function getInitialEnemyHp() {
+        if (spaceState.diff === "campaign") return getCurrentEnemy().hp;
+        if (spaceState.diff === "hell") {
+          const cycleBonus = Math.floor((spaceState.wave - 1) / 5) * 4;
+          return Math.round(getCurrentEnemy().hp * 1.6) + cycleBonus;
+        }
+        return SOLO_BOSS_HP[spaceState.diff] || 18;
+      }
+
+      function isBossEnraged() {
+        return spaceState.diff === "hell" && spaceState.enemyHp <= spaceState.enemyMaxHp / 2;
+      }
+
+      function spawnMeteor() {
+        const w = spaceCanvas.width || 800;
+        const word = getSpaceWord();
+        const diff = spaceState.diff;
+        const baseSpeed = diff === "novice" ? 26 : (diff === "intermediate" ? 40 : (diff === "expert" ? 58 : (diff === "hell" ? 54 + Math.min(35, (spaceState.wave - 1) * 4) : 34 + (spaceState.wave - 1) * 7)));
+        const speed = (baseSpeed + Math.random() * 8) * (isBossEnraged() ? 1.35 : 1);
+        const startX = Math.max(55, Math.min(w - 55, spaceState.enemyX * w + (Math.random() - 0.5) * 90));
+        const verts = [];
+        for (let a = 0; a < 8; a++) {
+          const ang = (a / 8) * Math.PI * 2;
+          const rad = 16 + Math.random() * 7;
+          verts.push({ x: Math.cos(ang) * rad, y: Math.sin(ang) * rad });
+        }
+        spaceState.meteors.push({
+          id: spaceState.nextId++,
+          word,
+          typedCount: 0,
+          x: startX,
+          y: 72,
+          vx: ((w * 0.5) - startX) * 0.08,
+          vy: speed,
+          rot: Math.random() * Math.PI * 2,
+          rotSpeed: (Math.random() - 0.5) * 1.6,
+          verts
+        });
+      }
+
+      function addExplosion(x, y, color, count = 14) {
+        for (let i = 0; i < count; i++) {
+          const ang = Math.random() * Math.PI * 2;
+          const spd = 40 + Math.random() * 130;
+          spaceState.particles.push({
+            x, y,
+            vx: Math.cos(ang) * spd,
+            vy: Math.sin(ang) * spd,
+            life: 0.45 + Math.random() * 0.25,
+            maxLife: 0.7,
+            color
+          });
+        }
+      }
+
+      function updateSpaceHud() {
+        $("spWave").textContent = spaceState.diff === "campaign" ? `${spaceState.wave}/5` : (spaceState.diff === "hell" ? `${spaceState.wave} ∞` : "1/1");
+        $("spEnemyWrap").style.display = "inline";
+        const pct = Math.max(0, Math.round((spaceState.enemyHp / Math.max(1, spaceState.enemyMaxHp)) * 100));
+        $("spEnemyHp").textContent = `${pct}%`;
+        $("spScore").textContent = String(spaceState.score);
+        $("spLives").textContent = "♥".repeat(Math.max(0, spaceState.lives)) || "0";
+        $("spCombo").textContent = `x${spaceState.combo}`;
+        const total = spaceState.hits + spaceState.misses;
+        const acc = total > 0 ? Math.round((spaceState.hits / total) * 100) : 100;
+        $("spAcc").textContent = `${acc}%`;
+      }
+
+      function showSpaceMenu(title, desc, btnText) {
+        $("spOverlayTitle").textContent = title || "Misión: Defensa de Meteoritos";
+        $("spOverlayDesc").textContent = desc || "Destruye los meteoritos escribiendo sus palabras para dañar al jefe enemigo hasta agotar su barra de vida.";
+        $("spOverlayStartBtn").textContent = btnText || "Despegar y Jugar";
+        $("spaceMenuGrid").style.display = "grid";
+        $("spaceSourceRow").style.display = "flex";
+        $("spaceOverlay").classList.remove("hidden");
+      }
+
+      function startSpaceGame() {
+        if (spaceState.wordSource === "custom" && getCustomSpaceWords().length === 0) {
+          showToast("Primero carga un PDF o escribe texto para usar palabras personalizadas.");
+          openCustomForSpace();
+          return;
+        }
+        if (spaceState.rafId) {
+          cancelAnimationFrame(spaceState.rafId);
+          spaceState.rafId = null;
+        }
+        resizeSpaceCanvas();
+        spaceState.running = true;
+        spaceState.paused = false;
+        spaceState.over = false;
+        spaceState.wave = 1;
+        const hp = getInitialEnemyHp();
+        spaceState.enemyHp = hp;
+        spaceState.enemyMaxHp = hp;
+        spaceState.score = 0;
+        spaceState.lives = spaceState.diff === "hell" ? 1 : 3;
+        spaceState.combo = 1;
+        spaceState.hits = 0;
+        spaceState.misses = 0;
+        spaceState.shake = 0;
+        spaceState.meteors = [];
+        spaceState.lasers = [];
+        spaceState.particles = [];
+        spaceState.lockedId = null;
+        spaceState.spawnTimer = 0.2;
+        spaceState.lastTs = performance.now();
+
+        $("spaceOverlay").classList.add("hidden");
+        $("spacePauseBtn").textContent = "Pausar";
+        updateSpaceHud();
+        initAudio();
+        spaceInput.value = "";
+        spaceInput.focus();
+        spaceState.rafId = requestAnimationFrame(spaceLoop);
+      }
+
+      function toggleSpacePause(forcePause) {
+        if (!spaceState.running || spaceState.over) return;
+        spaceState.paused = forcePause !== undefined ? forcePause : !spaceState.paused;
+        $("spacePauseBtn").textContent = spaceState.paused ? "Reanudar" : "Pausar";
+        if (spaceState.paused) {
+          $("spOverlayTitle").textContent = "Juego en Pausa";
+          $("spOverlayDesc").textContent = "Toma un respiro y relaja las muñecas antes de continuar.";
+          $("spOverlayStartBtn").textContent = "Reanudar";
+          $("spaceMenuGrid").style.display = "none";
+          $("spaceSourceRow").style.display = "none";
+          $("spaceOverlay").classList.remove("hidden");
+        } else {
+          $("spaceOverlay").classList.add("hidden");
+          spaceState.lastTs = performance.now();
+          spaceInput.focus();
+          spaceState.rafId = requestAnimationFrame(spaceLoop);
+        }
+      }
+
+      function endSpaceGame(victory = false) {
+        spaceState.running = false;
+        spaceState.over = true;
+        if (spaceState.rafId) {
+          cancelAnimationFrame(spaceState.rafId);
+          spaceState.rafId = null;
+        }
+        playClick(victory ? "done" : "err");
+        const total = spaceState.hits + spaceState.misses;
+        const acc = total > 0 ? Math.round((spaceState.hits / total) * 100) : 100;
+        const enemy = getCurrentEnemy();
+        if (victory && spaceState.diff !== "hell") {
+          state.spaceBeaten[spaceState.diff] = true;
+          savePersist();
+          refreshSpaceMenuCards();
+        }
+        const title = victory
+          ? (spaceState.diff === "campaign" ? "¡Victoria Total! 5 Oleadas Completadas" : `¡Victoria! ${enemy.name} Derrotado`)
+          : "¡Escudos Agotados!";
+        const desc = victory
+          ? `Puntuación final: ${spaceState.score} · Precisión: ${acc}% · Escudos restantes: ${spaceState.lives}`
+          : `Oleada ${spaceState.wave} · Puntuación: ${spaceState.score} · Precisión: ${acc}%`;
+        showSpaceMenu(title, desc, "Jugar de Nuevo");
+      }
+
+      function handleSpaceChar(rawChar) {
+        if (!spaceState.running || spaceState.paused || spaceState.over) return;
+        const ch = spaceState.wordSource === "code" ? rawChar : stripAccents(rawChar).toLowerCase();
+        if (spaceState.wordSource === "code") {
+          if (!/^[\x21-\x7e]$/.test(ch)) return;
+        } else if (!/^[a-z0-9]$/.test(ch)) {
+          return;
+        }
+
+        let target = spaceState.meteors.find((m) => m.id === spaceState.lockedId);
+        if (!target) {
+          const candidates = spaceState.meteors
+            .filter((m) => m.word[0] === ch)
+            .sort((a, b) => b.y - a.y);
+          if (candidates.length > 0) {
+            target = candidates[0];
+            spaceState.lockedId = target.id;
+          }
+        }
+
+        if (!target) {
+          spaceState.misses++;
+          spaceState.combo = 1;
+          playClick("err");
+          updateSpaceHud();
+          return;
+        }
+
+        const expected = target.word[target.typedCount];
+        if (ch === expected) {
+          target.typedCount++;
+          spaceState.hits++;
+          playClick("ok");
+          const shipX = spaceCanvas.width * 0.5;
+          const shipY = spaceCanvas.height - 34;
+          spaceState.lasers.push({ x1: shipX, y1: shipY - 14, x2: target.x, y2: target.y, life: 0.14 });
+          addExplosion(target.x, target.y, "#38bdf8", 5);
+
+          if (target.typedCount >= target.word.length) {
+            spaceState.score += target.word.length * 10 * spaceState.combo;
+            spaceState.combo = Math.min(8, spaceState.combo + 1);
+            addExplosion(target.x, target.y, "#34d399", 18);
+            spaceState.meteors = spaceState.meteors.filter((m) => m.id !== target.id);
+            spaceState.lockedId = null;
+
+            spaceState.enemyHp--;
+            const ex = spaceState.enemyX * spaceCanvas.width;
+            spaceState.lasers.push({ x1: shipX, y1: shipY - 14, x2: ex, y2: 36, life: 0.18 });
+            addExplosion(ex, 36, "#fbbf24", 10);
+
+            if (spaceState.enemyHp <= 0) {
+              addExplosion(ex, 36, "#f43f5e", 32);
+              spaceState.meteors = [];
+              if ((spaceState.diff === "campaign" && spaceState.wave < 5) || spaceState.diff === "hell") {
+                spaceState.wave++;
+                const nextEnemy = getCurrentEnemy();
+                const nextHp = getInitialEnemyHp();
+                spaceState.enemyHp = nextHp;
+                spaceState.enemyMaxHp = nextHp;
+                playClick("done");
+                showToast(spaceState.diff === "hell"
+                  ? `¡Jefe derrotado! Oleada ${spaceState.wave} ∞: ${nextEnemy.name}`
+                  : `¡Enemigo derrotado! Oleada ${spaceState.wave}/5: ${nextEnemy.name}`);
+              } else {
+                updateSpaceHud();
+                drawSpaceScene();
+                endSpaceGame(true);
+                return;
+              }
+            }
+          }
+        } else {
+          spaceState.misses++;
+          spaceState.combo = 1;
+          playClick("err");
+        }
+        updateSpaceHud();
+      }
+
+      spaceInput.addEventListener("input", () => {
+        const val = spaceInput.value;
+        spaceInput.value = "";
+        for (const c of val) handleSpaceChar(c);
+      });
+
+      document.addEventListener("keydown", (e) => {
+        if (state.view !== "space") return;
+        if (e.key === "Escape" && spaceState.running) {
+          toggleSpacePause();
+          return;
+        }
+        if (spaceState.running && !spaceState.paused && !spaceState.over) {
+          if (e.key.length === 1 && document.activeElement !== spaceInput) {
+            handleSpaceChar(e.key);
+          }
+        }
+      });
+
+      spaceStage.addEventListener("click", () => {
+        if (spaceState.running && !spaceState.paused && !spaceState.over) {
+          spaceInput.focus();
+        }
+      });
+
+      function openCustomForSpace() {
+        $("customTextArea").value = state.customText;
+        $("customModal").classList.add("open");
+      }
+
+      document.querySelectorAll("#spaceMenuGrid .diff-card").forEach((card) => {
+        card.addEventListener("click", () => {
+          if (card.dataset.diff === "hell" && !isHellUnlocked()) {
+            const b = state.spaceBeaten || {};
+            const faltan = [
+              !b.novice && "Novatos",
+              !b.intermediate && "Intermedios",
+              !b.expert && "Expertos",
+              !b.campaign && "Oleadas"
+            ].filter(Boolean).join(", ");
+            showToast(`Bloqueado. Te falta completar: ${faltan}.`);
+            return;
+          }
+          spaceState.diff = card.dataset.diff;
+          document.querySelectorAll("#spaceMenuGrid .diff-card").forEach((c) => c.classList.toggle("selected", c === card));
+          updateSpaceHud();
+        });
+      });
+
+      document.querySelectorAll("#spaceSourceRow .pill").forEach((pill) => {
+        pill.addEventListener("click", () => {
+          spaceState.wordSource = pill.dataset.src;
+          document.querySelectorAll("#spaceSourceRow .pill").forEach((p) => p.classList.toggle("active", p === pill));
+          $("spaceCodeLang").style.display = spaceState.wordSource === "code" ? "inline-flex" : "none";
+          if (spaceState.wordSource === "custom" && getCustomSpaceWords().length === 0) {
+            openCustomForSpace();
+          }
+        });
+      });
+      $("spaceCodeLang").addEventListener("change", (e) => {
+        spaceState.codeLang = e.target.value;
+      });
+
+      $("spaceMenuBtn").addEventListener("click", () => {
+        if (spaceState.running && !spaceState.over) {
+          spaceState.running = false;
+          if (spaceState.rafId) {
+            cancelAnimationFrame(spaceState.rafId);
+            spaceState.rafId = null;
+          }
+        }
+        showSpaceMenu("Misión: Defensa de Meteoritos", "Selecciona la dificultad y el origen de las palabras para comenzar.", "Despegar y Jugar");
+      });
+      $("spOverlayPdfBtn").addEventListener("click", openCustomForSpace);
+      $("spaceRestartBtn").addEventListener("click", startSpaceGame);
+      $("spacePauseBtn").addEventListener("click", () => toggleSpacePause());
+      $("spOverlayStartBtn").addEventListener("click", () => {
+        if (spaceState.paused) toggleSpacePause(false);
+        else startSpaceGame();
+      });
+
+      function spaceLoop(ts) {
+        if (!spaceState.running || spaceState.paused || spaceState.over) return;
+        const dt = Math.min(0.05, (ts - spaceState.lastTs) / 1000);
+        spaceState.lastTs = ts;
+
+        const w = spaceCanvas.width;
+        const h = spaceCanvas.height;
+        const enemy = getCurrentEnemy();
+
+        const enraged = isBossEnraged();
+        const enemySpd = enemy.speed * (spaceState.diff === "hell" ? (enraged ? 1.85 : 1.25) : 1);
+        spaceState.enemyX += spaceState.enemyDir * enemySpd * dt;
+        if (spaceState.enemyX > 0.85) { spaceState.enemyX = 0.85; spaceState.enemyDir = -1; }
+        if (spaceState.enemyX < 0.15) { spaceState.enemyX = 0.15; spaceState.enemyDir = 1; }
+
+        const diff = spaceState.diff;
+        let spawnInterval = diff === "novice" ? 2.6 : (diff === "intermediate" ? 2.0 : (diff === "expert" ? 1.4 : (diff === "hell" ? Math.max(0.8, 1.55 - Math.min(0.6, (spaceState.wave - 1) * 0.06)) : Math.max(1.0, 2.2 - (spaceState.wave - 1) * 0.22))));
+        if (enraged) spawnInterval *= 0.72;
+        spaceState.spawnTimer -= dt;
+        if (spaceState.spawnTimer <= 0) {
+          spawnMeteor();
+          spaceState.spawnTimer = spawnInterval;
+        }
+
+        for (const st of spaceState.stars) {
+          st.y += st.s * dt;
+          if (st.y > 1) { st.y = 0; st.x = Math.random(); }
+        }
+
+        const shipY = h - 38;
+        for (let i = spaceState.meteors.length - 1; i >= 0; i--) {
+          const m = spaceState.meteors[i];
+          m.x += m.vx * dt;
+          m.y += m.vy * dt;
+          m.rot += m.rotSpeed * dt;
+          if (m.y >= shipY - 12) {
+            addExplosion(m.x, shipY, "#fb7185", 20);
+            spaceState.meteors.splice(i, 1);
+            if (spaceState.lockedId === m.id) spaceState.lockedId = null;
+            spaceState.lives--;
+            spaceState.combo = 1;
+            spaceState.shake = 0.25;
+            playClick("err");
+            updateSpaceHud();
+            if (spaceState.lives <= 0) {
+              drawSpaceScene();
+              endSpaceGame(false);
+              return;
+            }
+          }
+        }
+
+        spaceState.lasers = spaceState.lasers.filter((l) => (l.life -= dt) > 0);
+        for (let i = spaceState.particles.length - 1; i >= 0; i--) {
+          const p = spaceState.particles[i];
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          p.life -= dt;
+          if (p.life <= 0) spaceState.particles.splice(i, 1);
+        }
+        if (spaceState.shake > 0) spaceState.shake = Math.max(0, spaceState.shake - dt);
+
+        drawSpaceScene();
+        spaceState.rafId = requestAnimationFrame(spaceLoop);
+      }
+
+      function drawEnemyShip(ctx, ex, ey, enemy) {
+        ctx.fillStyle = enemy.hull;
+        ctx.beginPath();
+        if (enemy.shape === "scout") {
+          ctx.moveTo(ex - 36, ey); ctx.lineTo(ex, ey - 16); ctx.lineTo(ex + 36, ey); ctx.lineTo(ex, ey + 14);
+        } else if (enemy.shape === "frigate") {
+          ctx.moveTo(ex - 46, ey + 6); ctx.lineTo(ex - 26, ey - 16); ctx.lineTo(ex + 26, ey - 16);
+          ctx.lineTo(ex + 46, ey + 6); ctx.lineTo(ex + 18, ey + 16); ctx.lineTo(ex - 18, ey + 16);
+        } else if (enemy.shape === "destroyer") {
+          ctx.moveTo(ex - 54, ey - 8); ctx.lineTo(ex, ey - 20); ctx.lineTo(ex + 54, ey - 8);
+          ctx.lineTo(ex + 30, ey + 18); ctx.lineTo(ex - 30, ey + 18);
+        } else if (enemy.shape === "battleship") {
+          ctx.moveTo(ex - 62, ey); ctx.lineTo(ex - 38, ey - 18); ctx.lineTo(ex + 38, ey - 18);
+          ctx.lineTo(ex + 62, ey); ctx.lineTo(ex + 44, ey + 18); ctx.lineTo(ex - 44, ey + 18);
+        } else {
+          ctx.moveTo(ex - 74, ey + 2); ctx.lineTo(ex - 46, ey - 22); ctx.lineTo(ex + 46, ey - 22);
+          ctx.lineTo(ex + 74, ey + 2); ctx.lineTo(ex + 40, ey + 20); ctx.lineTo(ex - 40, ey + 20);
+        }
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = enemy.core;
+        ctx.beginPath();
+        ctx.arc(ex, ey, enemy.shape === "mothership" ? 10 : 7, 0, Math.PI * 2);
+        ctx.fill();
+
+        const bw = 120;
+        const pct = Math.max(0, spaceState.enemyHp / Math.max(1, spaceState.enemyMaxHp));
+        ctx.fillStyle = "rgba(15, 23, 42, 0.85)";
+        ctx.fillRect(ex - bw / 2, ey + 22, bw, 6);
+        ctx.fillStyle = enemy.hull;
+        ctx.fillRect(ex - bw / 2, ey + 22, bw * pct, 6);
+        ctx.font = "700 11px system-ui, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillStyle = "#cbd5e1";
+        const enraged = isBossEnraged();
+        if (enraged) {
+          ctx.strokeStyle = "#fb923c";
+          ctx.lineWidth = 2.5;
+          ctx.strokeRect(ex - bw / 2 - 2, ey + 20, bw + 4, 10);
+        }
+        const label = spaceState.diff === "campaign"
+          ? `Oleada ${spaceState.wave}/5: ${enemy.name}`
+          : (spaceState.diff === "hell"
+            ? `Oleada ${spaceState.wave} ∞: ${enemy.name}${enraged ? " ¡FURIA!" : ""} (${spaceState.enemyHp}/${spaceState.enemyMaxHp})`
+            : `${enemy.name} (${spaceState.enemyHp}/${spaceState.enemyMaxHp})`);
+        ctx.fillText(label, ex, ey - 24);
+      }
+
+      function drawSpaceScene() {
+        const w = spaceCanvas.width;
+        const h = spaceCanvas.height;
+        if (!w || !h) return;
+        const ctx = spaceCtx;
+        ctx.save();
+        if (spaceState.shake > 0) {
+          ctx.translate((Math.random() - 0.5) * 8, (Math.random() - 0.5) * 8);
+        }
+
+        ctx.fillStyle = "#070a12";
+        ctx.fillRect(0, 0, w, h);
+
+        ctx.fillStyle = "rgba(226, 232, 240, 0.55)";
+        for (const st of spaceState.stars) {
+          ctx.beginPath();
+          ctx.arc(st.x * w, st.y * h, st.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        const ex = spaceState.enemyX * w;
+        const ey = 38;
+        drawEnemyShip(ctx, ex, ey, getCurrentEnemy());
+
+        for (const l of spaceState.lasers) {
+          ctx.strokeStyle = "#38bdf8";
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.moveTo(l.x1, l.y1);
+          ctx.lineTo(l.x2, l.y2);
+          ctx.stroke();
+        }
+
+        ctx.font = "700 15px ui-monospace, Menlo, Consolas, monospace";
+        ctx.textAlign = "left";
+        ctx.textBaseline = "middle";
+        for (const m of spaceState.meteors) {
+          const isLocked = m.id === spaceState.lockedId;
+          ctx.save();
+          ctx.translate(m.x, m.y);
+          ctx.rotate(m.rot);
+          ctx.fillStyle = isLocked ? "#334155" : "#1e293b";
+          ctx.strokeStyle = isLocked ? "#38bdf8" : "#f97316";
+          ctx.lineWidth = isLocked ? 2.5 : 1.8;
+          ctx.beginPath();
+          m.verts.forEach((v, idx) => {
+            if (idx === 0) ctx.moveTo(v.x, v.y);
+            else ctx.lineTo(v.x, v.y);
+          });
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+          ctx.restore();
+
+          const padX = 8;
+          const txtW = ctx.measureText(m.word).width;
+          const boxW = txtW + padX * 2;
+          const boxX = m.x - boxW / 2;
+          const boxY = m.y + 24;
+          ctx.fillStyle = isLocked ? "rgba(15, 23, 42, 0.95)" : "rgba(15, 23, 42, 0.85)";
+          ctx.strokeStyle = isLocked ? "#38bdf8" : "#475569";
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.roundRect(boxX, boxY, boxW, 24, 6);
+          ctx.fill();
+          ctx.stroke();
+
+          const donePart = m.word.slice(0, m.typedCount);
+          const restPart = m.word.slice(m.typedCount);
+          const doneW = ctx.measureText(donePart).width;
+          ctx.fillStyle = "#34d399";
+          ctx.fillText(donePart, boxX + padX, boxY + 12);
+          ctx.fillStyle = "#f8fafc";
+          ctx.fillText(restPart, boxX + padX + doneW, boxY + 12);
+        }
+
+        for (const p of spaceState.particles) {
+          ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+          ctx.fillStyle = p.color;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, 2.8, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+
+        const sx = w * 0.5;
+        const sy = h - 28;
+        ctx.fillStyle = "#38bdf8";
+        ctx.beginPath();
+        ctx.moveTo(sx, sy - 20);
+        ctx.lineTo(sx + 20, sy + 12);
+        ctx.lineTo(sx + 6, sy + 6);
+        ctx.lineTo(sx - 6, sy + 6);
+        ctx.lineTo(sx - 20, sy + 12);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.restore();
+      }
+
+      /* ===================== INIT ===================== */
+      window.addEventListener("load", () => {
+        renderKeyboard();
+        refreshSpaceMenuCards();
+        renderLessonsGrid();
+        renderStatsView();
+        resetSession(true);
+      });
+    })();
+  </script>
+</body>
+</html>
